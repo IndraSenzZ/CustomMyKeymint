@@ -33,6 +33,7 @@ mod engineer;
 mod ids;
 #[cfg(target_arch = "aarch64")]
 mod property_area;
+mod rkp;
 mod soter;
 mod strongbox_mask;
 
@@ -120,6 +121,8 @@ impl PifTarget {
 struct PifSpoofModule {
     profile: Mutex<Option<(PifProfile, PifTarget)>>,
     system_server_mask_enabled: std::sync::atomic::AtomicBool,
+    /// Action chosen by the RKP manufacturer auto-match for this app process.
+    rkp_action: std::sync::atomic::AtomicU8,
 }
 
 impl ZygiskModule for PifSpoofModule {
@@ -153,7 +156,10 @@ impl ZygiskModule for PifSpoofModule {
             return;
         }
         let Some(target) = target_process(process.as_deref(), data_dir.as_deref()) else {
-            api.set_option(ZygiskOption::DlCloseModuleLibrary);
+            // Not a PIF target: the RKP manufacturer auto-match decides, and unloads the
+            // module library itself whenever there is nothing to do in this process.
+            let action = rkp::prepare(&mut api, process.as_deref(), *args.uid);
+            self.rkp_action.store(action, Ordering::Release);
             return;
         };
 
@@ -255,6 +261,9 @@ impl ZygiskModule for PifSpoofModule {
         let Some((profile, target)) =
             self.profile.lock().ok().and_then(|mut current| current.take())
         else {
+            if self.rkp_action.load(Ordering::Acquire) != rkp::ACTION_NONE {
+                rkp::apply_build_fields(&mut env);
+            }
             return;
         };
         if target.spoof_build(&profile) {
@@ -1561,6 +1570,14 @@ fn companion(stream: &mut std::os::unix::net::UnixStream) {
     }
     if operation == [4] {
         soter::serve_enabled(stream);
+        return;
+    }
+    if operation == [rkp::OP_DECIDE] {
+        rkp::serve_decide(stream);
+        return;
+    }
+    if operation == [rkp::OP_REPORT] {
+        rkp::serve_report(stream);
         return;
     }
     if operation != [1] {

@@ -241,3 +241,18 @@ reapply_vbmeta_digest_early() (
 )
 
 reapply_vbmeta_digest_early || true
+
+# RKP manufacturer auto-match (merged module). Runs with the manager's busybox when there is one,
+# like the standalone module's own boot script did. A failure here must never block OMK.
+RKP_DIR="$MODDIR/rkp"
+if [ -f "$RKP_DIR/post-fs-data.sh" ]; then
+  RKP_BB=""
+  for _b in /data/adb/ksu/bin/busybox /data/adb/magisk/busybox /data/adb/ap/bin/busybox; do
+    [ -x "$_b" ] && { RKP_BB="$_b"; break; }
+  done
+  if [ -n "$RKP_BB" ]; then
+    "$RKP_BB" sh "$RKP_DIR/post-fs-data.sh" || true
+  else
+    sh "$RKP_DIR/post-fs-data.sh" || true
+  fi
+fi

@@ -59,6 +59,7 @@ REQUIRED_TEMPLATE_FILES = (
     "service.sh",
     "verify.sh",
     "webroot",
+    "rkp",
 )
 
 MODULE_TEXT_FILES = (
@@ -80,6 +81,12 @@ MODULE_TEXT_FILES = (
     "sepolicy.rule",
     "service.sh",
     "verify.sh",
+    "rkp/paths.sh",
+    "rkp/post-fs-data.sh",
+    "rkp/service.sh",
+    "rkp/backup.sh",
+    "rkp/filepick.sh",
+    "rkp/rkp.prop",
     "META-INF/com/google/android/update-binary",
     "META-INF/com/google/android/updater-script",
 )
@@ -360,6 +367,21 @@ def generate_hash_files(stage_dir: Path) -> None:
             generate_hash_for_file(item)
 
 
+def generate_rkp_manifest(stage_dir: Path) -> None:
+    rkp = stage_dir / "rkp"
+    required = (rkp / "post-fs-data.sh", rkp / "service.sh", rkp / "paths.sh")
+    missing = [path.relative_to(stage_dir).as_posix() for path in required if not path.is_file()]
+    if missing:
+        raise FileNotFoundError(f"RKP payload is incomplete; missing: {', '.join(missing)}")
+    assets = sorted(
+        path.relative_to(stage_dir).as_posix()
+        for path in rkp.rglob("*")
+        if path.is_file() and not path.name.endswith(".sha256")
+    )
+    write_text_lf(stage_dir / "rkp.manifest", "\n".join(assets) + "\n")
+    print(f"Created RKP manifest with {len(assets)} file(s)")
+
+
 def generate_webroot_manifest(stage_dir: Path) -> None:
     webroot = stage_dir / "webroot"
     required = (webroot / "index.html", webroot / "config.json")
@@ -491,6 +513,7 @@ def build_package_for_abi(
         modify_module_prop(stage_dir, version, git_count, git_hash, release)
         normalize_module_text_files(stage_dir)
         generate_webroot_manifest(stage_dir)
+        generate_rkp_manifest(stage_dir)
         generate_hash_files(stage_dir)
         return create_zip_package(
             stage_dir=stage_dir,

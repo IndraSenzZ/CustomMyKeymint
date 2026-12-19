@@ -11,7 +11,7 @@ esac
 remove_omk_directory() {
   target="$1"
   case "$target" in
-    /data/adb/omk|/data/misc/keystore/omk) ;;
+    /data/adb/omk|/data/misc/keystore/omk|/data/adb/rkp_mfr_auto) ;;
     *)
       echo "[oh_my_keymint] refusing unexpected cleanup path: $target" >&2
       return 1
@@ -29,4 +29,5 @@ remove_omk_directory() {
 status=0
 remove_omk_directory /data/adb/omk || status=1
 remove_omk_directory /data/misc/keystore/omk || status=1
+remove_omk_directory /data/adb/rkp_mfr_auto || status=1
 exit "$status"

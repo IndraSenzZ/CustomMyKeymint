@@ -80,6 +80,26 @@ while IFS= read -r asset || [ -n "$asset" ]; do
   extract "$ZIPFILE" "$asset" "$MODPATH"
 done < "$MODPATH/webroot.manifest"
 
+ui_print "- Extracting RKP manufacturer auto-match"
+extract "$ZIPFILE" 'rkp.manifest' "$MODPATH"
+while IFS= read -r asset || [ -n "$asset" ]; do
+  case "$asset" in
+    rkp/*) ;;
+    *) abort "! Invalid RKP asset path: $asset" ;;
+  esac
+  extract "$ZIPFILE" "$asset" "$MODPATH"
+done < "$MODPATH/rkp.manifest"
+find "$MODPATH/rkp" -type d -exec chmod 0755 {} \;
+find "$MODPATH/rkp" -type f -exec chmod 0644 {} \;
+chmod 0755 "$MODPATH"/rkp/*.sh
+chmod 0644 "$MODPATH/rkp.manifest"
+# RKP keeps its own settings in /data/adb/rkp_mfr_auto (0700); a standalone RKP module would run
+# the same Zygisk logic twice, so retire it when it is still installed.
+if [ -d /data/adb/modules/rkp_mfr_auto ]; then
+  ui_print "- Standalone RKP Manufacturer Auto-Match found: disabling it (now part of this module)"
+  touch /data/adb/modules/rkp_mfr_auto/disable
+fi
+
 chmod 755 "$MODPATH/daemon" "$MODPATH/daemon-injector" \
   "$MODPATH/post-fs-data.sh" "$MODPATH/service.sh" "$MODPATH/uninstall.sh"
 find "$MODPATH/webroot" -type d -exec chmod 0755 {} \;

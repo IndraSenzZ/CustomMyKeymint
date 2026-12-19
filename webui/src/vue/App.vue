@@ -29,6 +29,7 @@ import { isDev } from '../utils/dev'
 import HomeView, { type KeyboxStatus, type ModuleStatus, type TeeStatus } from './HomeView.vue'
 import PifFingerprintDialog from './PifFingerprintDialog.vue'
 import SettingsView from './SettingsView.vue'
+import RkpView from './RkpView.vue'
 import SoterIdentityDialog from './SoterIdentityDialog.vue'
 import ApplicationsView from './ApplicationsView.vue'
 import ToolsView, { type ToolEvent } from './ToolsView.vue'
@@ -44,7 +45,7 @@ const pageScroller = document.getElementById('app')!
 
 const pageIndex = ref(0)
 const pageDirection = ref(1)
-const pageScrollPositions = [0, 0, 0, 0]
+const pageScrollPositions = [0, 0, 0, 0, 0]
 const targetsLoading = ref(false)
 const targetsSaving = ref(false)
 const targetsSaveError = ref(false)
@@ -96,12 +97,13 @@ const settingsView = ref<InstanceType<typeof SettingsView> | null>(null)
 const toolsView = ref<InstanceType<typeof ToolsView> | null>(null)
 const pifDialog = ref<InstanceType<typeof PifFingerprintDialog> | null>(null)
 
-const pageIds = ['home', 'tools', 'apps', 'settings'] as const
+const pageIds = ['home', 'tools', 'apps', 'settings', 'rkp'] as const
 const navItems = computed(() => [
   { label: i18n.t('nav_home') === 'nav_home' ? 'Home' : i18n.t('nav_home') },
   { label: i18n.t('nav_tools') === 'nav_tools' ? 'Tools' : i18n.t('nav_tools') },
   { label: i18n.t('nav_apps') === 'nav_apps' ? 'Apps' : i18n.t('nav_apps') },
   { label: i18n.t('nav_settings') === 'nav_settings' ? 'Settings' : i18n.t('nav_settings') },
+  { label: i18n.t('nav_rkp') === 'nav_rkp' ? 'RKP' : i18n.t('nav_rkp') },
 ])
 
 let unsubscribeAppList: (() => void) | null = null
@@ -992,6 +994,9 @@ watch(rkpRemoveConfirmOpen, open => {
           @overlay-close="onSettingsOverlayClose"
         />
       </Transition>
+      <Transition name="page-switch">
+        <RkpView v-show="pageIndex === 4" :active="pageIndex === 4" />
+      </Transition>
     </main>
 
     <Teleport to="body">
@@ -1008,7 +1013,17 @@ watch(rkpRemoveConfirmOpen, open => {
           @update:model-value="setPage"
         >
           <template #icon="{ index }">
-            <MiuixIcon :icon="index === 0 ? All : index === 1 ? Tune : index === 2 ? GridView : Settings" :size="24" />
+            <svg
+              v-if="index === 4"
+              viewBox="0 0 24 24"
+              width="24"
+              height="24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 3v12h10V5H7zm5 14.2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z" />
+            </svg>
+            <MiuixIcon v-else :icon="index === 0 ? All : index === 1 ? Tune : index === 2 ? GridView : Settings" :size="24" />
           </template>
         </MiuixNavigationBar>
       </div>

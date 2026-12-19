@@ -129,3 +129,9 @@ setprop persist.logd.size.main ""
 if [ -n "$RESETPROP_BIN" ] && [ -n "$("$RESETPROP_BIN" ro.kernel.qemu)" ]; then
   "$RESETPROP_BIN" ro.kernel.qemu ""
 fi
+
+# RKP manufacturer auto-match (merged module): its late-boot part waits for the boot to finish
+# (camera detection, crash watch), so it runs in the background and never delays OMK.
+if [ -f "$MODDIR/rkp/service.sh" ]; then
+  sh "$MODDIR/rkp/service.sh" >/dev/null 2>&1 &
+fi

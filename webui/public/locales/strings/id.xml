@@ -62,6 +62,7 @@
     <string name="nav_home">Beranda</string>
     <string name="nav_tools">Alat</string>
     <string name="nav_settings">Pengaturan</string>
+    <string name="nav_rkp">RKP</string>
     <string name="home_keybox">Keybox</string>
     <string name="home_keybox_bundled">Keybox bawaan</string>
     <string name="home_keybox_custom">Keybox kustom</string>

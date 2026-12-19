@@ -1,0 +1,6 @@
+id=oh_my_keymint
+name=RKP Manufacturer Auto-Match (merged into CustomMyKeymint)
+version=v0.4.0-pre.1
+versionCode=1
+author=Najip
+description=Auto-detect RKP keybox manufacturer (map[3]) and match props at boot
