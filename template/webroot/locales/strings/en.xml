@@ -96,7 +96,6 @@
     <string name="nav_tools">Tools</string>
     <string name="nav_apps">Apps</string>
     <string name="nav_settings">Settings</string>
-    <string name="nav_rkp">RKP</string>
     <string name="home_keybox">Keybox</string>
     <string name="home_keybox_bundled">Built-in Keybox</string>
     <string name="home_keybox_custom">Custom Keybox</string>
@@ -187,7 +186,7 @@
     <string name="home_keybox_expired">Expired</string>
 <string name="app_pull_refreshing">Refreshing…</string>
     <string name="app_omk_scope_title">Add to OMK</string>
-    <string name="app_omk_scope_desc">Route supported Keystore requests from this app through CustomMyKeymint.</string>
+    <string name="app_omk_scope_desc">Route supported Keystore requests from this app through Piety Module.</string>
     <string name="app_action_start">Start</string>
     <string name="app_action_force_stop">Force stop</string>
     <string name="app_action_restart">Restart</string>
@@ -207,7 +206,13 @@
     <string name="prompt_adb_disabler_disabled">ADB Disabler disabled. Existing changes remain until the device state is changed.</string>
     <string name="tools_security_patch">Security patch settings</string>
     <string name="tools_security_patch_desc">Sync or restore the reported security patch date</string>
-    <string name="tools_rkp">Remote key provisioning</string>
+    <string name="tools_rkp">RKP Menu</string>
+    <string name="tools_rkp_open">RKP</string>
+    <string name="tools_rkp_open_desc">Open the RKP manufacturer auto-match menu.</string>
+    <string name="rkp_menu_title">RKP</string>
+    <string name="home_rkp_status">RKP status</string>
+    <string name="home_rkp_matched">Matched</string>
+    <string name="home_rkp_not_matched">Not matched</string>
     <string name="tools_rkp_desc">Fix RKP or issue a local RKP Keybox</string>
     <string name="tools_keybox_attestation">Keybox &amp; attestation</string>
     <string name="tools_play_integrity">Play Integrity</string>

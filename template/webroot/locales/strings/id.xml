@@ -62,7 +62,13 @@
     <string name="nav_home">Beranda</string>
     <string name="nav_tools">Alat</string>
     <string name="nav_settings">Pengaturan</string>
-    <string name="nav_rkp">RKP</string>
+    <string name="tools_rkp">RKP Menu</string>
+    <string name="tools_rkp_open">RKP</string>
+    <string name="tools_rkp_open_desc">Buka menu pencocokan manufacturer RKP otomatis.</string>
+    <string name="rkp_menu_title">RKP</string>
+    <string name="home_rkp_status">Status RKP</string>
+    <string name="home_rkp_matched">Matched</string>
+    <string name="home_rkp_not_matched">Tidak matched</string>
     <string name="home_keybox">Keybox</string>
     <string name="home_keybox_bundled">Keybox bawaan</string>
     <string name="home_keybox_custom">Keybox kustom</string>
