@@ -1,0 +1,59 @@
+name: Rebuild webroot
+
+# Jalankan manual: tab Actions -> "Rebuild webroot" -> Run workflow.
+# template/webroot adalah hasil build WebUI yang di-commit; ci.yml membandingkannya dengan build
+# baru dan gagal kalau beda. Workflow ini membangun ulang dengan langkah yang sama persis dengan
+# ci.yml, meng-commit hasilnya, lalu memicu build.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.15.1
+          run_install: false
+
+      - name: Install Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: webui/pnpm-lock.yaml
+
+      - name: Build WebUI
+        run: |
+          pnpm --dir webui install --frozen-lockfile
+          pnpm --dir webui build
+
+      - name: Commit rebuilt webroot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A template/webroot
+          if git diff --cached --quiet; then
+            echo "template/webroot sudah sesuai"
+          else
+            git commit -m "chore: rebuild webroot"
+            git push
+          fi
+
+      # Push dari GITHUB_TOKEN tidak memicu workflow lain, jadi build dipicu manual.
+      - name: Trigger build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref "${{ github.ref_name }}"
