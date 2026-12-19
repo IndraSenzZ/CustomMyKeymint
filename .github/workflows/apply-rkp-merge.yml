@@ -1,0 +1,53 @@
+name: Apply RKP merge
+
+# Jalankan manual: tab Actions -> "Apply RKP merge" -> Run workflow.
+# Syarat: cmk-rkp-merge.zip sudah ada di root repo (upload lewat Add file -> Upload files).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Apply merge zip
+        run: |
+          set -e
+          test -f cmk-rkp-merge.zip || { echo "cmk-rkp-merge.zip tidak ada di root repo"; exit 1; }
+          rm -rf /tmp/m && mkdir /tmp/m
+          unzip -q cmk-rkp-merge.zip -d /tmp/m
+          test -d /tmp/m/overlay || { echo "folder overlay/ tidak ada di dalam zip"; exit 1; }
+          cp -r /tmp/m/overlay/. .
+          rm -f cmk-rkp-merge.zip
+
+      - name: Install Rust nightly with rustfmt
+        uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          toolchain: nightly
+          components: rustfmt
+
+      - name: cargo fmt
+        run: cargo fmt --all
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Merge RKP Mfr Auto-Match into CustomMyKeymint" || echo "Tidak ada perubahan"
+          git push
+
+      # Push dari GITHUB_TOKEN tidak memicu workflow lain, jadi build dipicu manual.
+      - name: Trigger build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref "${{ github.ref_name }}"
