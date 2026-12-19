@@ -96,6 +96,7 @@
     <string name="nav_tools">Tools</string>
     <string name="nav_apps">Apps</string>
     <string name="nav_settings">Settings</string>
+    <string name="nav_rkp">RKP</string>
     <string name="home_keybox">Keybox</string>
     <string name="home_keybox_bundled">Built-in Keybox</string>
     <string name="home_keybox_custom">Custom Keybox</string>
