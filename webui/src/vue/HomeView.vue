@@ -20,6 +20,7 @@ import { i18n } from '../i18n'
 export type ModuleStatus = 'loading' | 'ready' | 'error'
 export type KeyboxStatus = 'loading' | 'bundled' | 'custom' | 'invalid' | 'error'
 export type TeeStatus = 'loading' | 'normal' | 'error'
+export type RkpStatus = 'loading' | 'matched' | 'not_matched'
 
 const props = defineProps<{
   keyboxStatus: KeyboxStatus
@@ -31,6 +32,7 @@ const props = defineProps<{
   diagnostics: DiagnosticsState | null
   diagnosticsStatus: 'loading' | 'ready' | 'error'
   teeStatus: TeeStatus
+  rkpStatus: RkpStatus
   securityPatch: string | null
   spoofedDevice: string | null | undefined
 }>()
@@ -161,6 +163,16 @@ const heroGlyph = computed(() => {
 
 // Rows keep the field name on the left and the current value right-aligned,
 // so each line reads as one label/value pair.
+const rkpState = computed(() => {
+  if (props.rkpStatus === 'matched') {
+    return { label: tr('home_rkp_matched', 'Matched'), tone: 'success' }
+  }
+  if (props.rkpStatus === 'not_matched') {
+    return { label: tr('home_rkp_not_matched', 'Not matched'), tone: 'error' }
+  }
+  return { label: tr('home_status_loading', 'Checking'), tone: 'loading' }
+})
+
 const identityRows = computed(() => [
 
   {
@@ -168,6 +180,12 @@ const identityRows = computed(() => [
     label: tr('home_keybox', 'Keybox'),
     value: keyboxSourceLabel.value,
     tone: props.keyboxStatus === 'invalid' ? 'error' : 'default',
+  },
+  {
+    id: 'rkp',
+    label: tr('home_rkp_status', 'RKP status'),
+    value: rkpState.value.label,
+    tone: rkpState.value.tone,
   },
   {
     id: 'patch',
@@ -215,7 +233,7 @@ const identityRows = computed(() => [
 
 <template>
   <section class="app-page home-page" aria-labelledby="home-title">
-    <MiuixTopAppBar title="CustomMyKeymint">
+    <MiuixTopAppBar title="Piety Module">
       <template #actions>
         <MiuixIconButton
           :disabled="diagnosticsStatus === 'loading'"
@@ -232,7 +250,7 @@ const identityRows = computed(() => [
         </MiuixIconButton>
       </template>
     </MiuixTopAppBar>
-    <h1 id="home-title" class="page-large-title">CustomMyKeymint</h1>
+    <h1 id="home-title" class="page-large-title">Piety Module</h1>
 
     <MiuixCard class="status-hero" :data-tone="heroState.tone" press-feedback="none">
       <div class="status-hero__text" role="status" aria-live="polite">

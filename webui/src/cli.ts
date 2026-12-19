@@ -52,6 +52,7 @@ export type PifFingerprintState = {
   enabled: false
 } | EnabledPifFingerprintState
 
+export type RkpMatchStatus = 'matched' | 'not_matched'
 export type KeyboxSource = 'google_hardware' | 'google_remote' | 'unknown'
 export type KeyboxLevel = 'tee' | 'strongbox' | 'unknown'
 export interface SoterIdentityState {
@@ -903,6 +904,24 @@ export class Cli {
     if (output !== 'auto') {
       throw new Error('OMK returned an unexpected security-patch mode')
     }
+  }
+
+  /**
+   * Whether the system manufacturer matches the manufacturer declared by the RKP keybox. The answer
+   * comes from the merged RKP script, which applies the same rule as the RKP menu's own status.
+   */
+  async getRkpMatchStatus(): Promise<RkpMatchStatus> {
+    const script = '/data/adb/modules/oh_my_keymint/rkp/post-fs-data.sh'
+    let result: Awaited<ReturnType<typeof exec>>
+    try {
+      result = await exec(`/system/bin/sh ${shellQuote(script)} --match`)
+    } catch (error) {
+      throw new Error(`Unable to read the RKP status: ${error instanceof Error ? error.message : String(error)}`)
+    }
+    if (result.errno !== 0) {
+      throw new Error(`Unable to read the RKP status: ${result.stderr.trim() || `shell exited with code ${result.errno}`}`)
+    }
+    return /^MATCHED=1\s*$/m.test(result.stdout) ? 'matched' : 'not_matched'
   }
 
   async getSystemSecurityPatch(): Promise<string> {

@@ -26,10 +26,10 @@ import { History } from '../history'
 import { i18n } from '../i18n'
 import { fetchLatestSecurityPatch } from '../security_patch'
 import { isDev } from '../utils/dev'
-import HomeView, { type KeyboxStatus, type ModuleStatus, type TeeStatus } from './HomeView.vue'
+import HomeView, { type KeyboxStatus, type ModuleStatus, type RkpStatus, type TeeStatus } from './HomeView.vue'
 import PifFingerprintDialog from './PifFingerprintDialog.vue'
 import SettingsView from './SettingsView.vue'
-import RkpView from './RkpView.vue'
+import RkpMenuDialog from './RkpMenuDialog.vue'
 import SoterIdentityDialog from './SoterIdentityDialog.vue'
 import ApplicationsView from './ApplicationsView.vue'
 import ToolsView, { type ToolEvent } from './ToolsView.vue'
@@ -45,7 +45,7 @@ const pageScroller = document.getElementById('app')!
 
 const pageIndex = ref(0)
 const pageDirection = ref(1)
-const pageScrollPositions = [0, 0, 0, 0, 0]
+const pageScrollPositions = [0, 0, 0, 0]
 const targetsLoading = ref(false)
 const targetsSaving = ref(false)
 const targetsSaveError = ref(false)
@@ -63,6 +63,8 @@ const keyboxExpiry = ref<number | null>(null)
 const diagnostics = shallowRef<DiagnosticsState | null>(null)
 const diagnosticsStatus = ref<'loading' | 'ready' | 'error'>('loading')
 const teeStatus = ref<TeeStatus>('loading')
+const rkpStatus = ref<RkpStatus>('loading')
+const rkpMenuOpen = ref(false)
 const securityPatch = ref<string | null>(null)
 const spoofedDevice = ref<string | null | undefined>(undefined)
 const securityPatchBusy = ref<'sync' | 'restore' | null>(null)
@@ -97,13 +99,12 @@ const settingsView = ref<InstanceType<typeof SettingsView> | null>(null)
 const toolsView = ref<InstanceType<typeof ToolsView> | null>(null)
 const pifDialog = ref<InstanceType<typeof PifFingerprintDialog> | null>(null)
 
-const pageIds = ['home', 'tools', 'apps', 'settings', 'rkp'] as const
+const pageIds = ['home', 'tools', 'apps', 'settings'] as const
 const navItems = computed(() => [
   { label: i18n.t('nav_home') === 'nav_home' ? 'Home' : i18n.t('nav_home') },
   { label: i18n.t('nav_tools') === 'nav_tools' ? 'Tools' : i18n.t('nav_tools') },
   { label: i18n.t('nav_apps') === 'nav_apps' ? 'Apps' : i18n.t('nav_apps') },
   { label: i18n.t('nav_settings') === 'nav_settings' ? 'Settings' : i18n.t('nav_settings') },
-  { label: i18n.t('nav_rkp') === 'nav_rkp' ? 'RKP' : i18n.t('nav_rkp') },
 ])
 
 let unsubscribeAppList: (() => void) | null = null
@@ -328,6 +329,7 @@ function onApplicationsOverlayClose(): void {
 }
 
 function handleEscape(): void {
+  if (rkpMenuOpen.value) { rkpMenuOpen.value = false; return }
   if (soterLocalOpen.value) { soterLocalDialog.value?.requestClose(); return }
   if (rkpIssueOpen.value && rkpIssueBusy.value) return
   if (pageIndex.value === 2 && applicationsView.value?.dismissOverlay()) return
@@ -385,6 +387,19 @@ function saveTargets(): Promise<boolean> {
   return targetsSavePromise
 }
 
+async function refreshRkpStatus(): Promise<void> {
+  if (isDev()) {
+    rkpStatus.value = 'matched'
+    return
+  }
+  try {
+    rkpStatus.value = await cli.getRkpMatchStatus()
+  } catch (error) {
+    console.error('Unable to read the RKP status:', error)
+    rkpStatus.value = 'not_matched'
+  }
+}
+
 async function refreshIdentity(force = false): Promise<void> {
   // The refresh path always queries the current backend state; keep the
   // parameter for callers that request an explicit refresh after a mutation.
@@ -399,6 +414,7 @@ async function refreshIdentity(force = false): Promise<void> {
     spoofedDevice.value = 'Google Pixel 9 Pro'
     return
   }
+  void refreshRkpStatus()
   try {
     await afterPaint()
     const [keybox, patch, tee, pif] = await Promise.allSettled([
@@ -466,6 +482,7 @@ async function loadKeyboxExpiry(): Promise<void> {
 
 async function refreshDiagnostics(): Promise<void> {
   diagnosticsStatus.value = 'loading'
+  void refreshRkpStatus()
   if (isDev()) {
     diagnostics.value = {
       keymint: { status: 'running', pid: 1234 },
@@ -727,6 +744,7 @@ function onTool(event: ToolEvent): void {
     case 'restoreSecurityPatch': void syncPatch(true); break
     case 'spoofPif': pifOpen.value = true; break
     case 'clearGmsCache': gmsConfirmOpen.value = true; break
+    case 'openRkpMenu': rkpMenuOpen.value = true; break
     case 'repairRkp': rkpError.value = ''; rkpOpen.value = true; break
     case 'issueRkp': void openRkpIssue(); break
     case 'openSoterLocal': soterLocalOpen.value = true; break
@@ -857,6 +875,17 @@ watch(pifOpen, open => {
     })
   } else if (!open && overlayHistory.delete('pif-fingerprint')) history.consume('pif-fingerprint')
 })
+watch(rkpMenuOpen, open => {
+  if (open && !overlayHistory.has('rkp-menu')) {
+    overlayHistory.add('rkp-menu')
+    history.push('rkp-menu', () => {
+      overlayHistory.delete('rkp-menu')
+      rkpMenuOpen.value = false
+    })
+  } else if (!open && overlayHistory.delete('rkp-menu')) history.consume('rkp-menu')
+  // Hot Apply inside the menu can change the result, so read it again when the menu closes.
+  if (!open) void refreshRkpStatus()
+})
 watch(soterLocalOpen, open => {
   if (open && !overlayHistory.has('soter-local')) {
     overlayHistory.add('soter-local')
@@ -939,6 +968,7 @@ watch(rkpRemoveConfirmOpen, open => {
           :diagnostics="diagnostics"
           :diagnostics-status="diagnosticsStatus"
           :tee-status="teeStatus"
+          :rkp-status="rkpStatus"
           :security-patch="securityPatch"
           :spoofed-device="spoofedDevice"
           @refresh-diagnostics="refreshDiagnostics"
@@ -963,6 +993,7 @@ watch(rkpRemoveConfirmOpen, open => {
           @clear-gms-cache="onTool('clearGmsCache')"
           @repair-rkp="onTool('repairRkp')"
           @issue-rkp="onTool('issueRkp')"
+          @open-rkp-menu="onTool('openRkpMenu')"
           @open-soter-local="onTool('openSoterLocal')"
         />
       </Transition>
@@ -994,9 +1025,6 @@ watch(rkpRemoveConfirmOpen, open => {
           @overlay-close="onSettingsOverlayClose"
         />
       </Transition>
-      <Transition name="page-switch">
-        <RkpView v-show="pageIndex === 4" :active="pageIndex === 4" />
-      </Transition>
     </main>
 
     <Teleport to="body">
@@ -1013,17 +1041,7 @@ watch(rkpRemoveConfirmOpen, open => {
           @update:model-value="setPage"
         >
           <template #icon="{ index }">
-            <svg
-              v-if="index === 4"
-              viewBox="0 0 24 24"
-              width="24"
-              height="24"
-              fill="currentColor"
-              aria-hidden="true"
-            >
-              <path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 3v12h10V5H7zm5 14.2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z" />
-            </svg>
-            <MiuixIcon v-else :icon="index === 0 ? All : index === 1 ? Tune : index === 2 ? GridView : Settings" :size="24" />
+            <MiuixIcon :icon="index === 0 ? All : index === 1 ? Tune : index === 2 ? GridView : Settings" :size="24" />
           </template>
         </MiuixNavigationBar>
       </div>
@@ -1250,5 +1268,6 @@ watch(rkpRemoveConfirmOpen, open => {
     </MiuixDialog>
     <MiuixSnackbarHost />
     <SoterIdentityDialog ref="soterLocalDialog" v-model="soterLocalOpen" :cli="cli" />
+    <RkpMenuDialog v-model="rkpMenuOpen" />
   </div>
 </template>

@@ -3,10 +3,9 @@ import { ref, watch } from 'vue'
 
 const props = defineProps<{ active: boolean }>()
 
-// The RKP Manufacturer Auto-Match page is its own self-contained page (public/rkp/index.html).
-// It is loaded the first time the tab opens and kept alive afterwards, so switching tabs does
-// not reload it. Same origin as this page: the page publishes its KernelSU exec callbacks on
-// this window (see ksuExec in public/rkp/index.html).
+// The RKP manufacturer auto-match page is its own self-contained page (public/rkp/index.html).
+// It is loaded the first time the RKP Menu opens. Same origin as this page: the page publishes its
+// KernelSU exec callbacks on this window (see ksuExec in public/rkp/index.html).
 const loaded = ref(false)
 watch(
   () => props.active,
@@ -31,8 +30,8 @@ watch(
 <style scoped>
 .rkp-view {
   width: 100%;
-  height: calc(100vh / var(--omk-ui-scale) - var(--omk-nav-clearance));
-  height: calc(100dvh / var(--omk-ui-scale) - var(--omk-nav-clearance));
+  height: calc(100vh - var(--omk-top-inset, 0px) - 120px);
+  height: calc(100dvh - var(--omk-top-inset, 0px) - 120px);
 }
 .rkp-frame {
   display: block;

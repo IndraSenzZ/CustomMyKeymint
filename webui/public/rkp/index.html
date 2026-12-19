@@ -853,6 +853,10 @@
       line-height: 1.45;
     }
     #updCard, #updPrompts, #updOverlay { display: none !important; }
+  /* CustomMyKeymint shows only the Home page of this UI: no Apps / Diagnostics / Settings tabs. */
+  .bottom-nav { display: none !important; }
+  #tab-apps, #tab-diag, #tab-settings { display: none !important; }
+  body { padding-bottom: calc(var(--bottom-inset) + 16px) !important; }
   </style>
 </head>
 <body>
@@ -3100,9 +3104,9 @@
     });
   }
 
-  // App list mode: "black" (default) = every app keeps its real manufacturer except the listed ones; "white" = only the
-  // listed apps keep it. The file state/mode holds "black" or "white"; missing = black.
-  var listMode = "black";
+  // App list mode: "black" = every app keeps its real manufacturer except the listed ones; "white" (default in this
+  // build) = only the listed apps keep it. The file state/mode holds "black" or "white"; missing = white.
+  var listMode = "white";
   function setI18nKey(id, key) {
     var el = document.getElementById(id);
     if (el) el.setAttribute("data-i18n", key);
@@ -3123,12 +3127,12 @@
   }
   function loadListMode() {
     return ksuExec('head -n 1 "' + MODE_PATH + '" 2>/dev/null').then(function (res) {
-      listMode = String(res.stdout || "").trim() === "white" ? "white" : "black";
+      listMode = String(res.stdout || "").trim() === "black" ? "black" : "white";
       renderAppsMode();
     });
   }
   function setListMode(mode) {
-    if (mode !== "white") mode = "black";
+    if (mode !== "black") mode = "white";
     if (mode === listMode) return Promise.resolve();
     return ksuExec(bkSave("mode") + "printf '%s\\n' " + mode + ' > "' + MODE_PATH + '" && chmod 0644 "' + MODE_PATH + '" 2>/dev/null' + KMFR_SYNC).then(function (res) {
       if (res.errno !== 0) { showToast(t("toast.modeFailed"), 0, "SET-02"); return; }

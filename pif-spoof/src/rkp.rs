@@ -197,8 +197,10 @@ fn read_single_line(path: &str) -> Option<String> {
     (!line.is_empty()).then(|| line.to_owned())
 }
 
+// Whitelist is the default of this build: only an explicit "black" in the mode file selects the
+// blacklist (every app keeps its real manufacturer except the listed ones).
 fn is_blacklist_mode() -> bool {
-    read_single_line(MODE_PATH).as_deref() != Some("white")
+    read_single_line(MODE_PATH).as_deref() == Some("black")
 }
 
 fn is_listed_in(list: &[&str], process: &str, matcher: fn(&str, &str) -> bool) -> bool {

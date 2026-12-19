@@ -186,7 +186,7 @@
     <string name="home_keybox_expired">已过期</string>
 <string name="app_pull_refreshing">正在刷新…</string>
     <string name="app_omk_scope_title">添加到 OMK</string>
-    <string name="app_omk_scope_desc">将该应用支持的 Keystore 请求路由到 CustomMyKeymint。</string>
+    <string name="app_omk_scope_desc">将该应用支持的 Keystore 请求路由到 Piety Module。</string>
     <string name="app_action_start">启动</string>
     <string name="app_action_force_stop">强制停止</string>
     <string name="app_action_restart">重新启动</string>
@@ -206,7 +206,13 @@
     <string name="prompt_adb_disabler_disabled">ADB 禁用器已停用，当前更改会保留，直到设备状态被手动更改。</string>
     <string name="tools_security_patch">设置安全补丁</string>
     <string name="tools_security_patch_desc">同步或恢复安全补丁日期</string>
-    <string name="tools_rkp">远程密钥配置 (RKP)</string>
+    <string name="tools_rkp">RKP 菜单</string>
+    <string name="tools_rkp_open">RKP</string>
+    <string name="tools_rkp_open_desc">打开 RKP 厂商自动匹配菜单。</string>
+    <string name="rkp_menu_title">RKP</string>
+    <string name="home_rkp_status">RKP 状态</string>
+    <string name="home_rkp_matched">已匹配</string>
+    <string name="home_rkp_not_matched">未匹配</string>
     <string name="tools_rkp_desc">修复 RKP 或签发本地 RKP Keybox</string>
     <string name="tools_keybox_attestation">Keybox 与认证</string>
     <string name="tools_play_integrity">Play Integrity</string>

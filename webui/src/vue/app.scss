@@ -360,6 +360,7 @@ button { touch-action: manipulation; }
   font-variant-numeric: tabular-nums;
 }
 .row-value[data-tone='error'] { color: var(--m-color-error); }
+.row-value[data-tone='success'] { color: #34a853; }
 .row-value[data-tone='loading'] { opacity: .65; }
 
 

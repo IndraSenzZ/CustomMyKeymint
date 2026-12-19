@@ -10,7 +10,7 @@ import {
   MiuixSmallTitle,
   MiuixTopAppBar,
 } from 'miuix-vue'
-import { BankCards, Close, Edit, Lock, Replace, Reset, Update } from 'miuix-vue/icons'
+import { BankCards, Close, Edit, Lock, Replace, Reset, Settings, Update } from 'miuix-vue/icons'
 import type { Cli } from '../cli'
 import MiuixBottomSheet from './StableBottomSheet.vue'
 import { i18n } from '../i18n'
@@ -23,6 +23,7 @@ export type ToolEvent =
   | 'customSecurityPatch'
   | 'spoofPif'
   | 'clearGmsCache'
+  | 'openRkpMenu'
   | 'repairRkp'
   | 'issueRkp'
   | 'openSoterLocal'
@@ -62,6 +63,7 @@ const emit = defineEmits<{
   applySecurityPatch: [date: string]
   spoofPif: []
   clearGmsCache: []
+  openRkpMenu: []
   repairRkp: []
   issueRkp: []
   openSoterLocal: []
@@ -76,6 +78,7 @@ function runTool(event: ToolEvent): void {
     case 'restoreSecurityPatch': emit('restoreSecurityPatch'); break
     case 'spoofPif': emit('spoofPif'); break
     case 'clearGmsCache': emit('clearGmsCache'); break
+    case 'openRkpMenu': emit('openRkpMenu'); break
     case 'repairRkp': emit('repairRkp'); break
     case 'issueRkp': emit('issueRkp'); break
     case 'openSoterLocal': emit('openSoterLocal'); break
@@ -105,8 +108,14 @@ defineExpose({ dismissOverlay: () => { activeSheet.value = null } })
 
 const sheets: Record<SheetId, { title: string, actions: ToolAction[] }> = {
   rkp: {
-    title: tr('tools_rkp', 'Remote key provisioning'),
+    title: tr('tools_rkp', 'RKP Menu'),
     actions: [
+      {
+        event: 'openRkpMenu',
+        icon: Settings,
+        title: tr('tools_rkp_open', 'RKP'),
+        summary: tr('tools_rkp_open_desc', 'Open the RKP manufacturer auto-match menu.'),
+      },
       {
         event: 'repairRkp',
         icon: Reset,
@@ -155,13 +164,13 @@ const groups = computed<{ title: string, rows: ToolRow[] }[]>(() => [
         event: 'installKeybox',
         icon: Replace,
         title: tr('menu_replace_keybox', 'Change Keybox'),
-        summary: tr('tools_keybox_desc', 'Choose a Keybox.xml file and install it for CustomMyKeymint.'),
+        summary: tr('tools_keybox_desc', 'Choose a Keybox.xml file and install it for Piety Module.'),
       },
       {
         key: 'rkp',
         sheet: 'rkp',
         icon: Lock,
-        title: tr('tools_rkp', 'Remote key provisioning'),
+        title: tr('tools_rkp', 'RKP Menu'),
         summary: tr('tools_rkp_desc', 'Fix RKP or issue a local RKP Keybox.'),
       },
       {

@@ -19,7 +19,7 @@ ABI_FILE="$RKP_STATE/abi"
 RKP_ABI=2
 RKP_CAPS="real_mfr status hot_apply boot_recapture"
 EXCLUDE_FILE="$RKP_STATE/exclude"
-MODE_FILE="$RKP_STATE/mode"     # "white" = whitelist mode; anything else or missing = blacklist (default)
+MODE_FILE="$RKP_STATE/mode"     # "black" = blacklist mode; anything else or missing = whitelist (default in this build)
 CAM_AUTO_FILE="$RKP_STATE/cam_auto"
 REBOOT_FLAG="$RKP_STATE/reboot"
 # The WebUI's developer option: one line, until=<epoch seconds> (on for 7 days) or until=forever. Written by the
@@ -1385,7 +1385,7 @@ emit_diag_log() {
     echo "=== Auto-Detected Cameras ($CAM_AUTO_FILE) ==="
     if [ -f "$CAM_AUTO_FILE" ]; then cat "$CAM_AUTO_FILE"; else echo "(none)"; fi
     echo ""
-    echo "=== App list mode ($MODE_FILE): $([ "$(head -n 1 "$MODE_FILE" 2>/dev/null)" = white ] && echo whitelist || echo blacklist) ==="
+    echo "=== App list mode ($MODE_FILE): $([ "$(head -n 1 "$MODE_FILE" 2>/dev/null)" = black ] && echo blacklist || echo whitelist) ==="
     echo "=== Custom Whitelist ($EXCLUDE_FILE) ==="
     if [ -f "$EXCLUDE_FILE" ]; then cat "$EXCLUDE_FILE"; else echo "(none)"; fi
     echo ""
@@ -1553,7 +1553,7 @@ if [ "$1" = "--issue-info" ]; then
     cat "$CAM_AUTO_FILE"
   fi
   if [ -s "$EXCLUDE_FILE" ]; then
-    echo "--- App list mode: $([ "$(head -n 1 "$MODE_FILE" 2>/dev/null)" = white ] && echo whitelist || echo blacklist) ---"
+    echo "--- App list mode: $([ "$(head -n 1 "$MODE_FILE" 2>/dev/null)" = black ] && echo blacklist || echo whitelist) ---"
     echo "--- Custom Whitelist ---"
     cat "$EXCLUDE_FILE"
   fi
@@ -1940,7 +1940,7 @@ if [ "$1" = "--restart-apps" ]; then
       IS_WL=1
     fi
     # blacklist mode: it is the other way round, an app that is not on the list is the one that gets its real value
-    if [ "$(head -n 1 "$MODE_FILE" 2>/dev/null)" != white ]; then IS_WL=$((1 - IS_WL)); fi
+    if [ "$(head -n 1 "$MODE_FILE" 2>/dev/null)" = black ]; then IS_WL=$((1 - IS_WL)); fi
     if [ "$IS_WL" = "1" ] && [ -n "$AM_BIN" ]; then
       CAN_AUTO=0
       MIUI_OP=$(appops get "$pkg" 10008 2>/dev/null)
@@ -1979,6 +1979,36 @@ if [ "$1" = "--keybox" ]; then
   echo "ATTEST_MFR=$ATTEST_MFR"
   echo "RKP_MFRS=$RKP_MFRS"
   echo "WARNINGS=$WARNINGS"
+  exit 0
+fi
+
+# Light-weight check for the CustomMyKeymint home screen: does the system manufacturer match the
+# manufacturer declared by the RKP keybox (map[3])? Same rule as the PROP_MISMATCH part of --status,
+# without the (slow) package scan.
+if [ "$1" = "--match" ]; then
+  PENDING_REBOOT=0
+  [ -f "$REBOOT_FLAG" ] && PENDING_REBOOT=1
+  PROP_MISMATCH=""
+  if [ "$IS_RKP" = "1" ] && [ -n "$MFR" ] && [ "$PENDING_REBOOT" = "0" ]; then
+    for cp in ro.product.manufacturer ro.product.manufacturer_for_attestation; do
+      [ "$STOCK_GLOBAL_MFR" = "1" ] && [ "$cp" = "ro.product.manufacturer" ] && continue   # kept stock on purpose
+      want="$MFR"
+      [ "$cp" = "ro.product.manufacturer_for_attestation" ] && want="${ATTEST_MFR:-$MFR}"
+      cv=$(getprop "$cp" 2>/dev/null)
+      [ "$cv" != "$want" ] && PROP_MISMATCH="${PROP_MISMATCH}${cp}=${cv};"
+    done
+  fi
+  MATCHED=0
+  if [ "$IS_RKP" = "1" ] && [ -n "$MFR" ] && [ "$PENDING_REBOOT" = "0" ] && [ -z "$PROP_MISMATCH" ]; then
+    MATCHED=1
+  fi
+  echo "MATCHED=$MATCHED"
+  echo "IS_RKP=$IS_RKP"
+  echo "RKP_MFR=$MFR"
+  echo "CUR_MFR=$(getprop ro.product.manufacturer 2>/dev/null)"
+  echo "CUR_ATTEST_MFR=$(getprop ro.product.manufacturer_for_attestation 2>/dev/null)"
+  echo "PROP_MISMATCH=$PROP_MISMATCH"
+  echo "PENDING_REBOOT=$PENDING_REBOOT"
   exit 0
 fi
 
@@ -2241,7 +2271,7 @@ if [ "$1" = "--hot-apply" ]; then
   if [ -f "$EXCLUDE_FILE" ] && grep -qE '^[a-zA-Z0-9._-]+$' "$EXCLUDE_FILE" 2>/dev/null; then
     HAS_WL=1
   fi
-  [ "$(head -n 1 "$MODE_FILE" 2>/dev/null)" != white ] && HAS_WL=1
+  [ "$(head -n 1 "$MODE_FILE" 2>/dev/null)" = black ] && HAS_WL=1
   CAM_CLEARED=0
   if [ "$IS_FIRST" = "0" ] && [ -s "$CAM_AUTO_FILE" ]; then
     AM_BIN=""
