@@ -1,0 +1,53 @@
+name: Fix dependency pins
+
+# Jalankan manual: tab Actions -> "Fix dependency pins" -> Run workflow.
+# Dependabot menaikkan beberapa versi di Cargo.toml (merge 18 Des 2026, PR #37-#41) tanpa
+# menyesuaikan kodenya, sehingga build gagal. Workflow ini mengembalikan versi-versi itu ke nilai
+# sebelum bump (commit terakhir yang diuji: 8154d0f), meng-commit, lalu memicu build.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Pin dependencies to the last known-good versions
+        run: |
+          set -e
+          sed -i 's|^rusqlite = { version = "0.44.0"|rusqlite = { version = "0.41.1"|' Cargo.toml
+          sed -i 's|^libsqlite3-sys = "0.41.0"|libsqlite3-sys = "0.39.1"|' Cargo.toml
+          sed -i 's|^libloading = "0.9.1"|libloading = "0.8.9"|' Cargo.toml
+          sed -i 's|^rsbinder-aidl = "0.14.0"|rsbinder-aidl = "0.12.0"|' Cargo.toml injector/Cargo.toml
+          # grep keluar dengan error kalau barisnya tidak ada, jadi langkah ini gagal terlihat jelas
+          grep -n '^rusqlite = { version = "0.41.1"' Cargo.toml
+          grep -n '^libsqlite3-sys = "0.39.1"' Cargo.toml
+          grep -n '^libloading = "0.8.9"' Cargo.toml
+          grep -n '^rsbinder-aidl = "0.12.0"' Cargo.toml injector/Cargo.toml
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Tidak ada perubahan"
+          else
+            git commit -m "chore(deps): revert Dependabot bumps that break the build"
+            git push
+          fi
+
+      # Push dari GITHUB_TOKEN tidak memicu workflow lain, jadi build dipicu manual.
+      - name: Trigger build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref "${{ github.ref_name }}"
