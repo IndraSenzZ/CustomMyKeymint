@@ -100,7 +100,7 @@ const revocationState = computed(() => {
     case 'checking':
       return { label: tr('home_keybox_status_checking', 'Checking'), tone: 'loading' }
     case 'not_listed':
-      return { label: tr('home_keybox_revocation_not_revoked', 'Not revoked'), tone: 'muted' }
+      return { label: tr('home_keybox_revocation_not_revoked', 'Strong Integrity'), tone: 'success' }
     case 'suspended':
     case 'revoked':
       return { label: tr('home_keybox_revocation_revoked', 'Revoked'), tone: 'error' }
@@ -233,7 +233,7 @@ const identityRows = computed(() => [
 
 <template>
   <section class="app-page home-page" aria-labelledby="home-title">
-    <MiuixTopAppBar title="Piety Module">
+    <MiuixTopAppBar title="PrismVariety Module">
       <template #actions>
         <MiuixIconButton
           :disabled="diagnosticsStatus === 'loading'"
@@ -250,7 +250,7 @@ const identityRows = computed(() => [
         </MiuixIconButton>
       </template>
     </MiuixTopAppBar>
-    <h1 id="home-title" class="page-large-title">Piety Module</h1>
+    <h1 id="home-title" class="page-large-title">PrismVariety Module</h1>
 
     <MiuixCard class="status-hero" :data-tone="heroState.tone" press-feedback="none">
       <div class="status-hero__text" role="status" aria-live="polite">

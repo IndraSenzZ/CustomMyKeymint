@@ -156,6 +156,12 @@ onBeforeUnmount(release)
   max-height: calc(100dvh - var(--omk-top-inset, 0px) - 12px);
 }
 .m-bottom-sheet__title { font-size: var(--m-text-title4-size, 18px); font-weight: 500; }
+/* The close button sits in the start column and the end column is usually empty, which pushed the
+   title to the right. Equal side columns keep the title centred whatever the actions are. */
+.m-bottom-sheet__title-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; }
+.m-bottom-sheet__action--start { justify-self: start; }
+.m-bottom-sheet__action--end { justify-self: end; }
+.m-bottom-sheet__title { justify-self: center; text-align: center; max-width: 100%; }
 /* The handle owns the whole vertical gesture here; without this the WebView can
    claim it as a scroll and cancel the pointer stream mid-drag. */
 .m-bottom-sheet__handle-area { touch-action: none; }

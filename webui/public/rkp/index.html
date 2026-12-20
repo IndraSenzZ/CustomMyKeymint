@@ -947,42 +947,13 @@
         </div>
         <div id="attestNote" class="setting-desc" style="display:none;margin-top:10px;"></div>
         <div id="vbNote" class="setting-desc" style="display:none;margin-top:10px;"><span id="vbNoteText"></span>
-          <button type="button" id="vbHelp" class="status-help"></button>
-          <div style="margin-top:8px;"><button type="button" class="btn-chip" id="vbLkmBtn" data-i18n="lkm.manage">Kernel patch settings</button></div></div>
-        <div id="modeNote" class="setting-desc" style="display:none;margin-top:10px;"><span id="modeNoteText"></span>
-          <div id="modeBtnRow" style="display:none;margin-top:8px;"><button type="button" class="btn-chip" id="modeLkmBtn" data-i18n="lkm.manage">Kernel patch settings</button></div></div>
+          <button type="button" id="vbHelp" class="status-help"></button></div>
+        <div id="modeNote" class="setting-desc" style="display:none;margin-top:10px;"><span id="modeNoteText"></span></div>
       </div>
 
       <div class="card" id="appsCard">
         <div class="card-title" data-i18n="card.apps">Detected Apps</div>
         <div id="appsContent" class="setting-desc" data-i18n="common.loading">Checking installed apps...</div>
-      </div>
-
-      <div class="card" id="recCard">
-        <div class="card-title" data-i18n="rec.title">Recommended modules</div>
-        <div class="app-list">
-          <div class="app-item">
-            <div class="app-info">
-              <div class="app-name">OhMyKeymint-webui-addon</div>
-              <div class="setting-desc" style="margin:2px 0 0;" data-i18n="rec.omkui.desc">WebUI for Oh My Keymint: targets, trust, device, filter and keyboxes. The recommended pair.</div>
-              <!-- under the text: a long canary version next to it squeezed the description into a narrow column -->
-              <span id="recOmkUi" class="pill warn" style="margin-top:6px;word-break:break-all;">...</span>
-            </div>
-          </div>
-        </div>
-        <!-- what the pair adds; the title says whether they already work together -->
-        <div class="rec-pair">
-          <div class="setting-title" id="recPairTitle" data-i18n="rec.pairOff" style="font-size:13px;">Installed together, they also:</div>
-          <ul>
-            <li data-i18n="rec.pair.1">A keybox you change in its WebUI is applied here right away</li>
-            <li data-i18n="rec.pair.2">Its Health tab checks that this module's manufacturer props match your keybox</li>
-            <li data-i18n="rec.pair.3">Each WebUI shows the other one's updates and can open it</li>
-          </ul>
-        </div>
-        <div class="setting-desc" style="margin-top:8px;" data-i18n="rec.optional">Optional: each module works on its own. Together is the ideal setup.</div>
-        <div id="recOmkUiActions" style="display:none; margin-top:10px;">
-          <button type="button" class="btn-chip primary" id="recOmkUiInstall" data-i18n="rec.install">Install</button>
-        </div>
       </div>
 
       <div class="card" id="conflictCard" style="display:none;">
@@ -1674,7 +1645,7 @@
       "vb.hidden": "hidden",
       "vb.spoofed": "Real: {real}. Picked apps see {seen} ({n}× since load); nothing else changes.",
       "vb.spoofedWait": "Real: {real}. Picked apps see {seen} on their next read; nothing else changes.",
-      "vb.note": "Your keybox's RKP certificate records \"{state}\", signed by Google, so it can't change. Detectors warn unless green. Fix: a green keybox, or the kernel patch (Settings) for picked apps.",
+      "vb.note": "Your keybox's RKP certificate records \"{state}\", signed by Google, so it can't change. Detectors warn unless green. Fix: use a green keybox.",
       "lkm.title": "Green boot state for picked apps (kernel)",
       "lkm.desc": "A kernel object shows a green boot state to the apps you pick, via a CPU hardware breakpoint: no code changes for hook scans to find. Nothing else changes.",
       "lkm.apps": "Apps",
@@ -2174,7 +2145,7 @@
       "vb.hidden": "已隐藏",
       "vb.spoofed": "真实：{real}。所选应用看到 {seen}（加载后 {n} 次）；其他不变。",
       "vb.spoofedWait": "真实：{real}。所选应用下次读取时看到 {seen}；其他不变。",
-      "vb.note": "你的 keybox 的 RKP 证书记录为“{state}”，由 Google 签名，无法更改。非 green 时检测器会警告。解决：使用 green 的 keybox，或在设置中为所选应用启用内核补丁。",
+      "vb.note": "你的 keybox 的 RKP 证书记录为“{state}”，由 Google 签名，无法更改。非 green 时检测器会警告。解决：使用 green 的 keybox。",
       "lkm.title": "为所选应用伪装启动状态（内核）",
       "lkm.desc": "内核对象借助 CPU 硬件断点，让你选择的应用看到 green 启动状态：不改代码，hook 扫描无从发现。其他一切不变。",
       "lkm.apps": "应用",
@@ -4713,7 +4684,8 @@
     document.getElementById("modeVal").innerHTML = '<span class="pill ' + cls + '">' + escapeHtml(t(mi.lkm || modeSt.lkmOnly ? "mode.lkm" : "mode.zygisk")) + "</span>";
     document.getElementById("modeNoteText").textContent = msg;
     document.getElementById("modeNote").style.display = msg ? "" : "none";
-    document.getElementById("modeBtnRow").style.display = btn ? "" : "none";
+    var modeBtnRow = document.getElementById("modeBtnRow");
+    if (modeBtnRow) modeBtnRow.style.display = btn ? "" : "none";
     // Zygisk backend: not required in LKM mode when the kernel covers everything; a fallback when it covers most
     var zv = document.getElementById("zygiskVal");
     if (mi.lkm && !mi.zygNeeded) zv.innerHTML = '<span class="pill ok">' + escapeHtml(t("mode.zygiskNotRequired")) + "</span>";
@@ -4817,11 +4789,6 @@
   }
   document.getElementById("lkmHelp").addEventListener("click", function () { openExternalUrl(helpUrl("RKP-08")); });
   document.getElementById("lkmPickBtn").addEventListener("click", function () { switchTab("apps"); });
-  document.getElementById("vbLkmBtn").addEventListener("click", function () {
-    switchTab("settings");
-    var c = document.getElementById("lkmCard");
-    if (c && c.scrollIntoView) c.scrollIntoView({ behavior: "smooth", block: "start" });
-  });
   // One button for the kernel patch: Hot load while the object is out, Hot unload while it is in (status STATE). It does
   // what it says, a second tap waits for the first, and the state is read again after every action, so the label never
   // lags behind the kernel. Hot load runs under the boot guard (rkpvb_lkm.sh hotload).
@@ -5121,7 +5088,6 @@
     ksuExec((on ? 'rm -f "' + VB_MFR_OFF_PATH + '"' : 'touch "' + VB_MFR_OFF_PATH + '"') + "; sh " + RKPVB_SH + " sync >/dev/null 2>&1")
       .then(function () { el.disabled = false; showToast(on ? t("toast.lkmMfrOn") : t("toast.lkmMfrOff")); loadLkmStatus(); });
   });
-  document.getElementById("modeLkmBtn").addEventListener("click", function () { document.getElementById("vbLkmBtn").click(); });
   document.getElementById("lkmAutoToggle").addEventListener("change", function () {
     var on = this.checked;
     ksuExec(on ? 'touch "' + VB_AUTO_PATH + '" && rm -f "' + VB_BOOT_PATH + '" "' + VB_GUARD_PATH + '"' : 'rm -f "' + VB_AUTO_PATH + '"')

@@ -926,7 +926,7 @@ export class Cli {
 
   /**
    * "Block ROM spoof": whether the ROM's own PixelProps / pihooks / entryhooks engines are switched
-   * off. On unless the user turned it off. The script backs up and restores the ROM's values.
+   * off. Off unless the user turned it on. The script backs up and restores the ROM's values.
    */
   async getRomSpoofBlock(): Promise<boolean> {
     const script = '/data/adb/modules/oh_my_keymint/rom_spoof_block.sh'

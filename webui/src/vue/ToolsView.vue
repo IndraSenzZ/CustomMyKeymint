@@ -31,7 +31,7 @@ export type ToolEvent =
   | 'openSoterLocal'
 
 type BusyPatch = 'sync' | 'restore' | null
-type SheetId = 'rkp' | 'patch'
+type SheetId = 'rkp' | 'patch' | 'rom'
 type IconValue = typeof BankCards | null
 
 interface ToolAction {
@@ -48,7 +48,7 @@ interface ToolRow {
   summary: string
   event?: ToolEvent
   sheet?: SheetId
-  toggle?: 'romSpoofBlock'
+  glyph?: 'shield'
 }
 
 const props = defineProps<{
@@ -170,22 +170,26 @@ const sheets: Record<SheetId, { title: string, actions: ToolAction[] }> = {
       {
         event: 'openRkpMenu',
         icon: Settings,
-        title: tr('tools_rkp_open', 'RKP'),
+        title: tr('tools_rkp_open', 'RKP Matching'),
         summary: tr('tools_rkp_open_desc', 'Open the RKP manufacturer auto-match menu.'),
       },
       {
         event: 'repairRkp',
         icon: Reset,
-        title: tr('tools_repair_rkp', 'Fix RKP'),
+        title: tr('tools_repair_rkp', 'Fix Widevine'),
         summary: tr('tools_repair_rkp_desc', 'Run the vendor provisioning tool after confirming the persistent-write risk.'),
       },
       {
         event: 'issueRkp',
         icon: BankCards,
-        title: tr('tools_issue_rkp', 'Issue local RKP Keybox'),
+        title: tr('tools_issue_rkp', 'Create your own RKP keybox'),
         summary: tr('tools_issue_rkp_desc', 'Use this device\'s RKP service to request a certificate for a locally generated key.'),
       },
     ],
+  },
+  rom: {
+    title: tr('settings_rom_spoof_block', 'Block ROM spoof'),
+    actions: [],
   },
   patch: {
     title: tr('tools_security_patch', 'Security patch settings'),
@@ -228,7 +232,7 @@ const groups = computed<{ title: string, rows: ToolRow[] }[]>(() => [
         sheet: 'rkp',
         icon: Lock,
         title: tr('tools_rkp', 'RKP Menu'),
-        summary: tr('tools_rkp_desc', 'Fix RKP or issue a local RKP Keybox.'),
+        summary: tr('tools_rkp_desc', 'Fix Widevine or create your own RKP keybox.'),
       },
       {
         key: 'soter',
@@ -251,10 +255,15 @@ const groups = computed<{ title: string, rows: ToolRow[] }[]>(() => [
       },
       {
         key: 'rom-spoof',
-        toggle: 'romSpoofBlock',
+        sheet: 'rom',
+        glyph: 'shield',
         icon: null,
         title: tr('settings_rom_spoof_block', 'Block ROM spoof'),
-        summary: tr('settings_rom_spoof_block_desc', 'Disable PixelProps / pihooks'),
+        summary: romSpoofBlock.value === null
+          ? tr('home_status_loading', 'Checking')
+          : romSpoofBlock.value
+            ? tr('tools_state_on', 'On')
+            : tr('tools_state_off', 'Off'),
       },
       {
         key: 'pif',
@@ -299,7 +308,9 @@ function rowActiveBusy(row: ToolRow): boolean {
 
 function rowDisabled(row: ToolRow): boolean {
   if (row.event) return isBusy(row.event)
-  return row.sheet ? sheets[row.sheet].actions.every(action => isBusy(action.event)) : false
+  if (!row.sheet) return false
+  const actions = sheets[row.sheet].actions
+  return actions.length > 0 && actions.every(action => isBusy(action.event))
 }
 
 function onRow(row: ToolRow): void {
@@ -341,28 +352,9 @@ function onSheetAction(action: ToolAction): void {
     <section v-for="group in groups" :key="group.title" class="preference-section">
       <MiuixSmallTitle :text="group.title" />
       <MiuixCard class="preference-card" press-feedback="none">
-        <template v-for="row in group.rows" :key="row.key">
-        <MiuixSwitchPreference
-          v-if="row.toggle === 'romSpoofBlock'"
-          :model-value="romSpoofBlock ?? false"
-          :disabled="romSpoofBlock === null || romSpoofBlockBusy"
-          :title="row.title"
-          :summary="row.summary"
-          @update:model-value="setRomSpoofBlock"
-        >
-          <template #start>
-            <span class="preference-icon">
-              <svg width="23" height="23" viewBox="0 0 24 24" fill="none"
-                stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
-                stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 3l7 2.8v5.7c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V5.8L12 3z" />
-                <path d="M4 4l16 16" />
-              </svg>
-            </span>
-          </template>
-        </MiuixSwitchPreference>
         <MiuixArrowPreference
-          v-else
+          v-for="row in group.rows"
+          :key="row.key"
           :title="row.title"
           :summary="row.summary"
           :disabled="rowDisabled(row)"
@@ -378,6 +370,12 @@ function onSheetAction(action: ToolAction): void {
                 :stroke-width="2.5"
               />
               <MiuixIcon v-else-if="row.icon" :icon="row.icon" :size="23" />
+              <svg v-else-if="row.glyph === 'shield'" width="23" height="23" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3l7 2.8v5.7c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V5.8L12 3z" />
+                <path d="M4 4l16 16" />
+              </svg>
               <svg v-else width="23" height="23" viewBox="0 0 24 24" fill="none"
                 stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
                 stroke-linejoin="round" aria-hidden="true">
@@ -386,7 +384,6 @@ function onSheetAction(action: ToolAction): void {
             </span>
           </template>
         </MiuixArrowPreference>
-        </template>
       </MiuixCard>
     </section>
 
@@ -400,7 +397,16 @@ function onSheetAction(action: ToolAction): void {
         </MiuixIconButton>
       </template>
       <div class="tool-sheet">
-        <MiuixCard class="preference-card" press-feedback="none">
+        <MiuixCard v-if="shownSheet === 'rom'" class="preference-card" press-feedback="none">
+          <MiuixSwitchPreference
+            :model-value="romSpoofBlock ?? false"
+            :disabled="romSpoofBlock === null || romSpoofBlockBusy"
+            :title="tr('settings_rom_spoof_block', 'Block ROM spoof')"
+            :summary="tr('settings_rom_spoof_block_desc', 'Disable PixelProps / pihooks')"
+            @update:model-value="setRomSpoofBlock"
+          />
+        </MiuixCard>
+        <MiuixCard v-else class="preference-card" press-feedback="none">
           <MiuixArrowPreference
             v-for="action in sheets[shownSheet].actions"
             :key="action.event"

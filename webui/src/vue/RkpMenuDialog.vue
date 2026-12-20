@@ -24,7 +24,7 @@ defineExpose({ requestClose })
 <template>
   <MiuixBottomSheet
     :model-value="modelValue"
-    :title="tr('rkp_menu_title', 'RKP')"
+    :title="tr('rkp_menu_title', 'RKP Matching')"
     @update:model-value="value => { if (!value) requestClose() }"
   >
     <template #start-action>

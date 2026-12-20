@@ -6,7 +6,7 @@
 # be detected. This switches the ROM engines off so only one fingerprint spoof is active.
 #
 # Ported from AlwaysStrong (module/rom_spoof_block.sh, GPL-3.0). Differences from the original:
-# the switch is stored in /data/adb/omk/rom_spoof_block.conf (Settings -> Block ROM spoof), every
+# the switch is stored in /data/adb/omk/rom_spoof_block.conf (Tools -> Block ROM spoof), off by default, every
 # value that is overwritten is backed up first, and turning the switch off (or removing the
 # module) puts the ROM's own values back.
 #
@@ -29,8 +29,8 @@ for _b in /data/adb/ksu/bin/resetprop /data/adb/magisk/resetprop /data/adb/ap/bi
 done
 [ -n "$RP" ] || RP=$(command -v resetprop 2>/dev/null)
 
-# On unless the file says 0.
-is_on() { [ "$(head -n 1 "$FLAG" 2>/dev/null)" != "0" ]; }
+# Off unless the file says 1: the switch must be turned on on purpose.
+is_on() { [ "$(head -n 1 "$FLAG" 2>/dev/null)" = "1" ]; }
 
 prop_listed() { "$RP" 2>/dev/null | grep -qF "[$1]:"; }
 prop_val() { "$RP" "$1" 2>/dev/null; }

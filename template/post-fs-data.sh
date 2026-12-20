@@ -243,7 +243,7 @@ reapply_vbmeta_digest_early() (
 reapply_vbmeta_digest_early || true
 
 # Block the ROM's own spoof engines (PixelPropsUtils / pihooks / entryhooks) before GMS starts.
-# Switch: Settings -> Block ROM spoof (default on; a no-op on ROMs without such engines).
+# Switch: Tools -> Play Integrity -> Block ROM spoof (default off; a no-op on ROMs without such engines).
 if [ -f "$MODDIR/rom_spoof_block.sh" ]; then
   sh "$MODDIR/rom_spoof_block.sh" props >/dev/null 2>&1 || true
 fi
