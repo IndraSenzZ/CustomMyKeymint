@@ -223,6 +223,9 @@
 <string name="settings_system_features">系统功能</string>
 <string name="settings_strongbox_mask">隐藏 StrongBox 支持</string>
 <string name="settings_strongbox_mask_desc">隐藏设备 StrongBox 功能支持，需要启用 Zygisk Next 使用，启用后密钥认证安全模块显示不可用是正常情况。</string>
+    <string name="settings_rom_spoof_block">屏蔽 ROM 伪装</string>
+    <string name="settings_rom_spoof_block_desc">停用 PixelProps / pihooks</string>
+    <string name="settings_rom_spoof_block_saved">已应用。请重启设备以使 ROM 伪装更改完全生效。</string>
 <string name="settings_strongbox_mask_saved">已保存。重启设备后 StrongBox 功能掩码生效。</string>
 <string name="settings_strongbox_mask_reboot_action">重启设备</string>
 <string name="settings_export_logs">导出日志</string>

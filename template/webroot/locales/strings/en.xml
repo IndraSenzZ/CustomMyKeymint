@@ -223,6 +223,9 @@
 <string name="settings_system_features">System features</string>
 <string name="settings_strongbox_mask">Hide StrongBox support</string>
 <string name="settings_strongbox_mask_desc">Hides the device StrongBox capability. Requires Zygisk Next; the key-attestation security module reporting unavailable is expected.</string>
+    <string name="settings_rom_spoof_block">Block ROM spoof</string>
+    <string name="settings_rom_spoof_block_desc">Disable PixelProps / pihooks</string>
+    <string name="settings_rom_spoof_block_saved">Applied. Reboot the device so the ROM spoof change takes full effect.</string>
 <string name="settings_strongbox_mask_saved">Saved. Reboot to apply the StrongBox feature mask.</string>
 <string name="settings_strongbox_mask_reboot_action">Reboot device</string>
 <string name="settings_export_logs">Export logs</string>
