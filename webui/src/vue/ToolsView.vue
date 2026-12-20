@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import {
   MiuixArrowPreference,
   MiuixButton,
@@ -8,7 +8,9 @@ import {
   MiuixIconButton,
   MiuixProgressIndicator,
   MiuixSmallTitle,
+  MiuixSwitchPreference,
   MiuixTopAppBar,
+  showSnackbar,
 } from 'miuix-vue'
 import { BankCards, Close, Edit, Lock, Replace, Reset, Settings, Update } from 'miuix-vue/icons'
 import type { Cli } from '../cli'
@@ -46,6 +48,7 @@ interface ToolRow {
   summary: string
   event?: ToolEvent
   sheet?: SheetId
+  toggle?: 'romSpoofBlock'
 }
 
 const props = defineProps<{
@@ -88,6 +91,60 @@ function runTool(event: ToolEvent): void {
 function tr(key: string, fallback: string): string {
   const value = i18n.t(key)
   return value === key ? fallback : value
+}
+
+// "Block ROM spoof": switches the ROM's own PixelProps / pihooks engines off. null while loading.
+const romSpoofBlock = ref<boolean | null>(null)
+const romSpoofBlockBusy = ref(false)
+
+onMounted(() => { void loadRomSpoofBlock() })
+
+async function loadRomSpoofBlock(): Promise<void> {
+  try {
+    romSpoofBlock.value = await props.cli.getRomSpoofBlock()
+  } catch (error) {
+    void showSnackbar({
+      message: error instanceof Error ? error.message : String(error),
+      duration: 6000,
+    })
+  }
+}
+
+async function rebootDevice(): Promise<void> {
+  try {
+    await props.cli.reboot()
+  } catch (error) {
+    void showSnackbar({
+      message: error instanceof Error ? error.message : String(error),
+      duration: 6000,
+    })
+  }
+}
+
+async function setRomSpoofBlock(enabled: boolean): Promise<void> {
+  if (romSpoofBlockBusy.value || romSpoofBlock.value === null) return
+  romSpoofBlockBusy.value = true
+  try {
+    await props.cli.setRomSpoofBlock(enabled)
+    romSpoofBlock.value = enabled
+    void showSnackbar({
+      message: tr(
+        'settings_rom_spoof_block_saved',
+        'Applied. Reboot the device so the ROM spoof change takes full effect.',
+      ),
+      actionLabel: tr('settings_strongbox_mask_reboot_action', 'Reboot device'),
+      duration: 'long',
+    }).then(result => {
+      if (result === 'action') void rebootDevice()
+    })
+  } catch (error) {
+    void showSnackbar({
+      message: error instanceof Error ? error.message : String(error),
+      duration: 6000,
+    })
+  } finally {
+    romSpoofBlockBusy.value = false
+  }
 }
 
 const activeSheet = ref<SheetId | null>(null)
@@ -186,18 +243,25 @@ const groups = computed<{ title: string, rows: ToolRow[] }[]>(() => [
     title: tr('tools_play_integrity', 'Play Integrity'),
     rows: [
       {
-        key: 'pif',
-        event: 'spoofPif',
-        icon: null,
-        title: tr('menu_spoof_pif_fingerprint', 'Spoof PIF fingerprint'),
-        summary: tr('tools_pif_desc', 'Fetch and apply a Pixel fingerprint for Play Integrity.'),
-      },
-      {
         key: 'gms',
         event: 'clearGmsCache',
         icon: Reset,
         title: tr('tools_clear_gms_cache', 'Clear GMS cache'),
         summary: tr('tools_clear_gms_cache_desc', 'Clear Play services and Play Store caches, keep app data, then stop the specified processes.'),
+      },
+      {
+        key: 'rom-spoof',
+        toggle: 'romSpoofBlock',
+        icon: null,
+        title: tr('settings_rom_spoof_block', 'Block ROM spoof'),
+        summary: tr('settings_rom_spoof_block_desc', 'Disable PixelProps / pihooks'),
+      },
+      {
+        key: 'pif',
+        event: 'spoofPif',
+        icon: null,
+        title: tr('menu_spoof_pif_fingerprint', 'Spoof PIF fingerprint'),
+        summary: tr('tools_pif_desc', 'Fetch and apply a Pixel fingerprint for Play Integrity.'),
       },
       {
         key: 'patch',
@@ -277,9 +341,28 @@ function onSheetAction(action: ToolAction): void {
     <section v-for="group in groups" :key="group.title" class="preference-section">
       <MiuixSmallTitle :text="group.title" />
       <MiuixCard class="preference-card" press-feedback="none">
+        <template v-for="row in group.rows" :key="row.key">
+        <MiuixSwitchPreference
+          v-if="row.toggle === 'romSpoofBlock'"
+          :model-value="romSpoofBlock ?? false"
+          :disabled="romSpoofBlock === null || romSpoofBlockBusy"
+          :title="row.title"
+          :summary="row.summary"
+          @update:model-value="setRomSpoofBlock"
+        >
+          <template #start>
+            <span class="preference-icon">
+              <svg width="23" height="23" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3l7 2.8v5.7c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V5.8L12 3z" />
+                <path d="M4 4l16 16" />
+              </svg>
+            </span>
+          </template>
+        </MiuixSwitchPreference>
         <MiuixArrowPreference
-          v-for="row in group.rows"
-          :key="row.key"
+          v-else
           :title="row.title"
           :summary="row.summary"
           :disabled="rowDisabled(row)"
@@ -303,6 +386,7 @@ function onSheetAction(action: ToolAction): void {
             </span>
           </template>
         </MiuixArrowPreference>
+        </template>
       </MiuixCard>
     </section>
 

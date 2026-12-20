@@ -242,6 +242,12 @@ reapply_vbmeta_digest_early() (
 
 reapply_vbmeta_digest_early || true
 
+# Block the ROM's own spoof engines (PixelPropsUtils / pihooks / entryhooks) before GMS starts.
+# Switch: Settings -> Block ROM spoof (default on; a no-op on ROMs without such engines).
+if [ -f "$MODDIR/rom_spoof_block.sh" ]; then
+  sh "$MODDIR/rom_spoof_block.sh" props >/dev/null 2>&1 || true
+fi
+
 # RKP manufacturer auto-match (merged module). Runs with the manager's busybox when there is one,
 # like the standalone module's own boot script did. A failure here must never block OMK.
 RKP_DIR="$MODDIR/rkp"

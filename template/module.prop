@@ -1,7 +1,6 @@
 id=oh_my_keymint
 name=Piety Module
-version=${versionName}
-versionCode=${versionCode}
-author=James Clef,ITxiao6666,Shirakumo
+version=v1
+versionCode=328
+author=Shirakumo, ITxiao6666, James Clef
 description=Custom keystore implementation for Android Keystore Spoofer
-updateJson=https://raw.githubusercontent.com/ITxiao6666/CustomMyKeymint/changelog/update.json

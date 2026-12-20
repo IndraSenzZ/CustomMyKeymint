@@ -3,6 +3,12 @@
 # KernelSU runs this script before removing the module directory. Keep the
 # cleanup limited to OMK's two persistent roots; disabling a module must not
 # remove data.
+# Hand the ROM's own spoof settings back (PixelProps / pihooks / entryhooks) before anything is
+# removed: the backup lives under /data/adb/omk. Safe on every manager, so it runs first.
+if [ -f "${0%/*}/rom_spoof_block.sh" ]; then
+  sh "${0%/*}/rom_spoof_block.sh" restore >/dev/null 2>&1 || true
+fi
+
 case "${KSU:-}" in
   true|1) ;;
   *) exit 0 ;;

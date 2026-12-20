@@ -130,6 +130,12 @@ if [ -n "$RESETPROP_BIN" ] && [ -n "$("$RESETPROP_BIN" ro.kernel.qemu)" ]; then
   "$RESETPROP_BIN" ro.kernel.qemu ""
 fi
 
+# ROM spoof block, settings phase: ProjectInfinity-X (Android 16/17) keeps its spoof config in
+# Settings.Secure, which only exists once the system is up. Background: must never delay OMK.
+if [ -f "$MODDIR/rom_spoof_block.sh" ]; then
+  sh "$MODDIR/rom_spoof_block.sh" settings >/dev/null 2>&1 &
+fi
+
 # RKP manufacturer auto-match (merged module): its late-boot part waits for the boot to finish
 # (camera detection, crash watch), so it runs in the background and never delays OMK.
 if [ -f "$MODDIR/rkp/service.sh" ]; then

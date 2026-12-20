@@ -924,6 +924,38 @@ export class Cli {
     return /^MATCHED=1\s*$/m.test(result.stdout) ? 'matched' : 'not_matched'
   }
 
+  /**
+   * "Block ROM spoof": whether the ROM's own PixelProps / pihooks / entryhooks engines are switched
+   * off. On unless the user turned it off. The script backs up and restores the ROM's values.
+   */
+  async getRomSpoofBlock(): Promise<boolean> {
+    const script = '/data/adb/modules/oh_my_keymint/rom_spoof_block.sh'
+    let result: Awaited<ReturnType<typeof exec>>
+    try {
+      result = await exec(`/system/bin/sh ${shellQuote(script)} get`)
+    } catch (error) {
+      throw new Error(`Unable to read the ROM spoof setting: ${error instanceof Error ? error.message : String(error)}`)
+    }
+    const value = result.stdout.trim()
+    if (result.errno !== 0 || (value !== '0' && value !== '1')) {
+      throw new Error(`Unable to read the ROM spoof setting: ${result.stderr.trim() || 'unexpected result'}`)
+    }
+    return value === '1'
+  }
+
+  async setRomSpoofBlock(enabled: boolean): Promise<void> {
+    const script = '/data/adb/modules/oh_my_keymint/rom_spoof_block.sh'
+    let result: Awaited<ReturnType<typeof exec>>
+    try {
+      result = await exec(`/system/bin/sh ${shellQuote(script)} set ${enabled ? '1' : '0'}`)
+    } catch (error) {
+      throw new Error(`Unable to save the ROM spoof setting: ${error instanceof Error ? error.message : String(error)}`)
+    }
+    if (result.errno !== 0 || result.stdout.trim() !== 'ok') {
+      throw new Error(`Unable to save the ROM spoof setting: ${result.stderr.trim() || 'unexpected result'}`)
+    }
+  }
+
   async getSystemSecurityPatch(): Promise<string> {
     let probe: Awaited<ReturnType<typeof exec>>
     try {
