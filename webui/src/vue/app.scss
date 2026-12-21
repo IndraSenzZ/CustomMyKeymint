@@ -9,12 +9,11 @@
   --m-text-title4-size: 18px;
   --omk-top-inset: var(--window-inset-top, env(safe-area-inset-top, 0px));
   --omk-bottom-inset: var(--window-inset-bottom, env(safe-area-inset-bottom, 0px));
-  --m-snackbar-inset-bottom: var(--omk-bottom-inset);
+  --m-snackbar-inset-bottom: calc(var(--omk-bottom-inset) + 84px);
   --omk-left-inset: var(--window-inset-left, env(safe-area-inset-left, 0px));
   --omk-right-inset: var(--window-inset-right, env(safe-area-inset-right, 0px));
-  --omk-nav-height: 64px;
-  --omk-nav-bottom: var(--omk-bottom-inset);
-  --omk-nav-clearance: calc(var(--omk-nav-height) + (var(--omk-nav-bottom) + 12px) / var(--omk-ui-scale));
+  --omk-nav-height: 62px;
+  --omk-nav-clearance: calc(var(--omk-nav-height) + (var(--omk-bottom-inset) + 28px) / var(--omk-ui-scale));
   --omk-bar-background: rgb(247 247 247 / 87%);
   --omk-top-bar-fill: var(--m-color-surface);
   --omk-system-bar-background: var(--m-color-surface);
@@ -159,7 +158,6 @@ html, body { overflow: hidden; }
  * color prop or renders in a teleported layer. */
 .m-card,
 .m-surface,
-.m-navigation-bar,
 .m-dropdown-preference__popup,
 .m-dropdown-preference__item {
   background-color: var(--m-color-surface-container);
@@ -201,7 +199,6 @@ body::before { top: 0; height: var(--omk-top-inset); }
 body::after { bottom: 0; height: var(--omk-bottom-inset); }
 :root[data-bar-blur='true'] body::before,
 :root[data-bar-blur='true'] body::after,
-:root[data-floating-bottom-bar='true'][data-liquid-glass='true'] body::after,
 :root[data-bar-blur='true'] .m-top-app-bar::before {
   background: transparent;
 }
@@ -392,79 +389,25 @@ button { touch-action: manipulation; }
   box-shadow: none;
 }
 
-:root[data-monet='false'][data-floating-bottom-bar='true']
-  .main-navigation .m-navigation-bar__item--selected {
-  color: var(--m-color-on-surface);
-}
-:root[data-monet='false'][data-floating-bottom-bar='true'] .main-navigation {
-  --omk-nav-indicator-fill: var(--m-color-surface-container-high);
-}
 .preference-icon { display: inline-flex; width: 28px; align-items: center; justify-content: center; color: var(--m-color-primary); }
 .navigation-dock {
-  /* Keep the viewport anchor outside the zoomed page and its compositing
-   * layers. Only the inner MIUIX bar participates in scaling/glass motion. */
+  /* The pill floats above the page, so the dock itself stays transparent. */
   position: fixed;
   z-index: 80;
   right: var(--omk-right-inset);
-  bottom: 0;
+  bottom: calc(var(--omk-bottom-inset) + 16px);
   left: var(--omk-left-inset);
   display: flex;
   justify-content: center;
-  overflow-x: clip;
-  padding-bottom: var(--omk-bottom-inset);
-  pointer-events: none;
-  /* Paint the gesture strip so page content never shows below the bar. */
-  background: var(--m-color-surface);
-}
-.main-navigation {
-  --omk-nav-indicator-fill: var(--m-color-primary-container);
-  position: relative;
-  flex: none;
-  width: calc(100% / var(--omk-ui-scale));
-  transform: scale(var(--omk-ui-scale));
-  transform-origin: center bottom;
-  pointer-events: auto;
-  background: var(--m-color-surface);
-}
-/* The navigation dock always paints an opaque surface, matching KernelSU.
- * The bar-blur treatment stays limited to the top app bar so page content can
- * never show through the tab strip. */
-.main-navigation,
-:root[data-bar-blur='true'] .main-navigation {
-  background: var(--m-color-surface);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
-.main-navigation .m-navigation-bar__row { position: relative; max-width: 720px; margin-inline: auto; }
-.main-navigation .m-navigation-bar__item { position: relative; min-width: 0; transition: color 180ms ease, opacity 180ms ease, transform 180ms cubic-bezier(.2, .8, .2, 1); }
-.main-navigation .m-navigation-bar__item:active { transform: scale(.94); }
-.main-navigation .m-navigation-bar__icon { transition: transform 220ms cubic-bezier(.2, .8, .2, 1); }
-.main-navigation .m-navigation-bar__item--selected .m-navigation-bar__icon { transform: translateY(-1px); }
-:root[data-floating-bottom-bar='true'] .main-navigation .m-navigation-bar__row::before {
-  content: '';
-  position: absolute;
-  top: 7px;
-  left: 0;
-  width: calc(100% / 3);
-  height: 30px;
-  background: radial-gradient(ellipse 26px 15px at center, var(--m-color-tertiary-container) 96%, transparent 100%);
-  transform: translate3d(calc(var(--omk-liquid-nav-index, 0) * 100%), 0, 0);
-  transition: transform 240ms cubic-bezier(.2, .8, .2, 1);
   pointer-events: none;
 }
-:root[data-floating-bottom-bar='true'] .main-navigation .m-navigation-bar__item--selected {
-  color: var(--m-color-primary);
-}
-.main-navigation .m-navigation-bar__label { max-width: 100%; padding-inline: 4px; line-height: 1.25; }
 :root[data-bar-blur='true'] {
   --omk-top-bar-fill: var(--omk-bar-background);
 }
 @supports (background: color-mix(in srgb, white, transparent)) {
   :root[data-bar-blur='true'] { --omk-top-bar-fill: color-mix(in srgb, var(--m-color-surface) 87%, transparent); }
 }
-:root[data-bar-blur='true'] .m-top-app-bar,
-:root[data-bar-blur='true'][data-floating-bottom-bar='false'] .main-navigation {
+:root[data-bar-blur='true'] .m-top-app-bar {
   /* A translucent layer is required for backdrop-filter to reveal the page
    * beneath it.  Keep an rgba fallback for older Android WebViews, then use
    * the active MIUIX surface token so dark/AMOLED themes never turn white. */
@@ -473,190 +416,11 @@ button { touch-action: manipulation; }
   -webkit-backdrop-filter: blur(25px) saturate(1.2);
   backdrop-filter: blur(25px) saturate(1.2);
 }
-// The dock's safe-area padding lies outside the navigation surface. Paint it
-// independently in viewport coordinates so scrolling text cannot leak beneath
-// the gesture handle, including when the navigation itself is scaled.
-:root[data-bar-blur='true'][data-floating-bottom-bar='false'] body::after {
-  background: var(--m-color-surface);
-}
-:root[data-backdrop-blur-supported='true'][data-bar-blur='true'][data-floating-bottom-bar='false'] body::after {
-  background: color-mix(in srgb, var(--m-color-surface) 87%, transparent);
-  -webkit-backdrop-filter: blur(25px) saturate(1.2);
-  backdrop-filter: blur(25px) saturate(1.2);
-}
-:root[data-floating-bottom-bar='true'] {
-  --omk-nav-bottom: max(28px, calc(var(--omk-bottom-inset) + 8px));
-}
-:root[data-floating-bottom-bar='true'] .navigation-dock {
-  bottom: var(--omk-nav-bottom);
-  padding-bottom: 0;
-}
-:root[data-floating-bottom-bar='true'] .main-navigation {
-  flex: none;
-  width: 236px;
-  height: 64px;
-  padding: 4px;
-  border-radius: 32px;
-  background: var(--m-color-surface-container);
-  box-shadow: 0 0 10px rgb(0 0 0 / 10%);
-  touch-action: none;
-  transform: translate3d(var(--omk-liquid-nav-panel-offset, 0px), 0, 0)
-    scale(var(--omk-ui-scale));
-  transition: transform 380ms cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: transform;
-}
-:root[data-floating-bottom-bar='true'] .main-navigation .m-divider { display: none; }
-:root[data-floating-bottom-bar='true'] .main-navigation .m-navigation-bar__row::before {
-  top: 0;
-  height: 56px;
-  border-radius: 28px;
-  background: var(--omk-nav-indicator-fill);
-  background: color-mix(in srgb, var(--m-color-primary) 15%, transparent);
-  transition: transform 380ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-:root[data-floating-bottom-bar='true'] .main-navigation .m-navigation-bar__item { height: 56px; border-radius: 28px; opacity: 1; }
-:root[data-floating-bottom-bar='true'] .main-navigation .m-navigation-bar__item--selected { background: transparent; color: var(--m-color-primary); }
-:root[data-floating-bottom-bar='true'] .main-navigation .m-navigation-bar__icon { margin-top: 4px; }
-:root[data-floating-bottom-bar='true'] .main-navigation .m-navigation-bar__label { font-size: 11px; margin-bottom: 4px; }
-:root[data-floating-bottom-bar='true'][data-liquid-glass='true'] .main-navigation {
-  overflow: hidden;
-  background: var(--omk-glass-background);
-  background: color-mix(in srgb, var(--m-color-surface-container) 40%, transparent);
-  -webkit-backdrop-filter: blur(25px) saturate(1.35);
-  backdrop-filter: blur(25px) saturate(1.35);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 12%), 0 3px 16px rgb(0 0 0 / 16%);
-}
-:root[data-floating-bottom-bar='true'][data-liquid-glass='true'] .main-navigation .m-navigation-bar__item--selected {
-  /* The moving pseudo-element is the selected surface; the item remains
-   * transparent so the lens can slide continuously between tabs. */
-  background: transparent;
-  color: var(--m-color-primary);
-}
-
-/* LiquidBottomTabs-inspired sliding lens for the Vue MIUIX navigation bar.
- * The indicator follows pointer drags through --omk-liquid-nav-index and
- * settles with a spring-like easing when a tab is released. */
-:root[data-floating-bottom-bar='true'][data-liquid-glass='true'] .main-navigation {
-  --omk-liquid-nav-index: 0;
-  --omk-liquid-nav-scale: 1;
-  --omk-liquid-nav-highlight-x: 50%;
-  --omk-liquid-nav-panel-offset: 0px;
-  isolation: isolate;
-  overflow: hidden;
-  touch-action: none;
-  /* Keep a translucent host surface beneath the moving lens.  Without this
-   * layer backdrop-filter has no backdrop to sample and older WebViews paint
-   * the bar as a fully transparent strip. */
-  background: var(--omk-glass-background);
-  background: color-mix(in srgb, var(--m-color-surface-container) 40%, transparent);
-  -webkit-backdrop-filter: blur(25px) saturate(1.35);
-  backdrop-filter: blur(25px) saturate(1.35);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 12%), 0 3px 16px rgb(0 0 0 / 16%);
-  transform: translate3d(var(--omk-liquid-nav-panel-offset), 0, 0) scale(var(--omk-ui-scale));
-  transition: transform 380ms cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: transform;
-}
-
-:root[data-floating-bottom-bar='true'][data-liquid-glass='true']
-  .main-navigation::before {
-  position: absolute;
-  z-index: 0;
-  top: 4px;
-  bottom: 4px;
-  left: 4px;
-  width: calc((100% - 8px) / 3);
-  border-radius: 28px;
-  background: rgb(0 0 0 / 10%);
-  background: color-mix(in srgb, var(--m-color-on-surface) 10%, transparent);
-  background-image: radial-gradient(
-    circle 72px at var(--omk-liquid-nav-highlight-x) 50%,
-    rgb(255 255 255 / 18%),
-    transparent 72%
-  );
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 20%),
-    inset 0 0 10px rgb(0 0 0 / 8%), 0 4px 12px rgb(0 0 0 / 10%);
-  content: '';
-  pointer-events: none;
-  transform: translate3d(calc(var(--omk-liquid-nav-index) * 100%), 0, 0)
-    scale(var(--omk-liquid-nav-scale));
-  transform-origin: center;
-  transition: transform 380ms cubic-bezier(0.16, 1, 0.3, 1),
-    background-color 160ms linear, box-shadow 160ms linear;
-  will-change: transform;
-}
-
-:root[data-theme-resolved='dark'][data-floating-bottom-bar='true'][data-liquid-glass='true']
-  .main-navigation::before {
-  background: rgb(255 255 255 / 10%);
-  background: color-mix(in srgb, var(--m-color-on-surface) 10%, transparent);
-  background-image: radial-gradient(
-    circle 72px at var(--omk-liquid-nav-highlight-x) 50%,
-    rgb(255 255 255 / 14%),
-    transparent 72%
-  );
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 18%),
-    0 4px 14px rgb(0 0 0 / 22%);
-}
-
-:root[data-floating-bottom-bar='true'][data-liquid-glass='true']
-  .main-navigation .m-navigation-bar__row {
-  position: relative;
-  z-index: 1;
-}
-:root[data-floating-bottom-bar='true'][data-liquid-glass='true']
-  .main-navigation .m-navigation-bar__row::before { display: none; }
-
-:root[data-floating-bottom-bar='true'][data-liquid-glass='true']
-  .main-navigation .m-navigation-bar__item {
-  position: relative;
-  z-index: 1;
-  background: transparent;
-  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), opacity 120ms linear;
-}
-
-:root[data-floating-bottom-bar='true'][data-liquid-glass='true']
-  .main-navigation.is-pressing .m-navigation-bar__item--selected {
-  transform: scale(1.08);
-}
-
-:root[data-floating-bottom-bar='true'][data-liquid-glass='true']
-  .main-navigation.is-pressing::before {
-  box-shadow: inset 0 0 8px rgb(0 0 0 / 15%),
-    inset 0 0 0 1px rgb(255 255 255 / 18%),
-    -1px 0 0 rgb(0 174 255 / 10%), 1px 0 0 rgb(255 74 116 / 10%),
-    0 4px 14px rgb(0 0 0 / 14%);
-}
-
-:root[data-floating-bottom-bar='true'][data-liquid-glass='true']
-  .main-navigation.is-dragging,
-:root[data-floating-bottom-bar='true'][data-liquid-glass='true']
-  .main-navigation.is-dragging::before {
-  transition: none;
-}
-:root[data-floating-bottom-bar='true'] .main-navigation.is-dragging
-  .m-navigation-bar__row::before {
-  transition: none;
-}
-:root.m-theme-dark[data-floating-bottom-bar='true'][data-liquid-glass='true']
-  .main-navigation .m-navigation-bar__item--selected {
-  /* The shared ::before lens paints the selected state.  Keep the button
-   * itself transparent so the lens can slide freely between tabs in dark
-   * mode as well. */
-  background: transparent;
-}
 
 /* Match KernelSU's opaque fallback when the WebView cannot provide a
  * backdrop blur surface. */
-:root[data-backdrop-blur-supported='false'][data-bar-blur='true'] .m-top-app-bar,
-:root[data-backdrop-blur-supported='false'][data-bar-blur='true'][data-floating-bottom-bar='false']
-  .main-navigation {
+:root[data-backdrop-blur-supported='false'][data-bar-blur='true'] .m-top-app-bar {
   background: var(--m-color-surface) !important;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-:root[data-backdrop-blur-supported='false'][data-floating-bottom-bar='true'][data-liquid-glass='true']
-  .main-navigation {
-  background: var(--m-color-surface-container);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }

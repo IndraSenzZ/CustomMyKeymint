@@ -211,3 +211,9 @@ CDLA-Permissive-2.0. These dependencies are built into the existing `keymint`
 helper; no device-provided `curl` or `wget` is used. The security-patch and PIF
 actions each have a separate exact host and path allowlist, and redirects are
 validated before another request is made.
+
+## Specter
+
+`template/boot_hash.dex`, the logic in `template/boot_hash.sh` and `template/clean_build.sh`, and the
+WebUI pill navigation are taken or adapted from Specter (GPL-3.0). The license text is in
+`template/THIRD_PARTY_LICENSES/Specter-GPL-3.0.txt`; the Java source of the dex is in Specter `deps/apk/`.

@@ -136,6 +136,12 @@ if [ -f "$MODDIR/rom_spoof_block.sh" ]; then
   sh "$MODDIR/rom_spoof_block.sh" settings >/dev/null 2>&1 &
 fi
 
+# Fix Boot Hash: an OTA update changes the hash, so ask the TEE again once the system is up.
+# A no-op unless the switch is on. Background: must never delay OMK.
+if [ -f "$MODDIR/boot_hash.sh" ]; then
+  sh "$MODDIR/boot_hash.sh" boot >/dev/null 2>&1 &
+fi
+
 # RKP manufacturer auto-match (merged module): its late-boot part waits for the boot to finish
 # (camera detection, crash watch), so it runs in the background and never delays OMK.
 if [ -f "$MODDIR/rkp/service.sh" ]; then

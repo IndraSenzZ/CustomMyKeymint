@@ -17,6 +17,8 @@ import type { Cli } from '../cli'
 import MiuixBottomSheet from './StableBottomSheet.vue'
 import { i18n } from '../i18n'
 import { isSecurityPatchDate } from '../security_patch'
+import BootHashPage from './BootHashPage.vue'
+import MaterialIcon from './MaterialIcon.vue'
 
 export type ToolEvent =
   | 'installKeybox'
@@ -48,7 +50,8 @@ interface ToolRow {
   summary: string
   event?: ToolEvent
   sheet?: SheetId
-  glyph?: 'shield'
+  page?: 'boot-hash'
+  glyph?: 'shield' | 'broom' | 'tag'
 }
 
 const props = defineProps<{
@@ -97,7 +100,54 @@ function tr(key: string, fallback: string): string {
 const romSpoofBlock = ref<boolean | null>(null)
 const romSpoofBlockBusy = ref(false)
 
-onMounted(() => { void loadRomSpoofBlock() })
+// "Clean Build Type": null while loading.
+const cleanBuild = ref<boolean | null>(null)
+const cleanBuildBusy = ref(false)
+
+onMounted(() => {
+  void loadRomSpoofBlock()
+  void loadCleanBuild()
+})
+
+async function loadCleanBuild(): Promise<void> {
+  try {
+    cleanBuild.value = await props.cli.getCleanBuild()
+  } catch (error) {
+    void showSnackbar({
+      message: error instanceof Error ? error.message : String(error),
+      duration: 6000,
+    })
+  }
+}
+
+async function setCleanBuild(enabled: boolean): Promise<void> {
+  if (cleanBuildBusy.value || cleanBuild.value === null) return
+  cleanBuildBusy.value = true
+  try {
+    await props.cli.setCleanBuild(enabled)
+    cleanBuild.value = enabled
+    void showSnackbar({
+      message: tr('tools_clean_build_saved', 'Saved. Reboot the device so every app sees the change.'),
+      actionLabel: tr('settings_strongbox_mask_reboot_action', 'Reboot device'),
+      duration: 'long',
+    }).then(result => {
+      if (result === 'action') void rebootDevice()
+    })
+  } catch (error) {
+    void showSnackbar({
+      message: error instanceof Error ? error.message : String(error),
+      duration: 6000,
+    })
+  } finally {
+    cleanBuildBusy.value = false
+  }
+}
+
+const bootHashOpen = ref(false)
+watch(bootHashOpen, open => {
+  if (open) emit('overlay-open')
+  else emit('overlay-close')
+})
 
 async function loadRomSpoofBlock(): Promise<void> {
   try {
@@ -161,7 +211,12 @@ watch(activeSheet, (sheet, previous) => {
   else if (sheet === null && previous !== null) emit('overlay-close')
 })
 
-defineExpose({ dismissOverlay: () => { activeSheet.value = null } })
+defineExpose({
+  dismissOverlay: () => {
+    activeSheet.value = null
+    bootHashOpen.value = false
+  },
+})
 
 const sheets: Record<SheetId, { title: string, actions: ToolAction[] }> = {
   rkp: {
@@ -188,7 +243,7 @@ const sheets: Record<SheetId, { title: string, actions: ToolAction[] }> = {
     ],
   },
   rom: {
-    title: tr('settings_rom_spoof_block', 'Block ROM spoof'),
+    title: tr('tools_rom_tweaks', 'ROM Tweaks'),
     actions: [],
   },
   patch: {
@@ -216,6 +271,10 @@ const sheets: Record<SheetId, { title: string, actions: ToolAction[] }> = {
   },
 }
 
+function onOff(enabled: boolean): string {
+  return enabled ? tr('tools_state_on', 'On') : tr('tools_state_off', 'Off')
+}
+
 const groups = computed<{ title: string, rows: ToolRow[] }[]>(() => [
   {
     title: tr('tools_keybox_attestation', 'Keybox & attestation'),
@@ -226,6 +285,14 @@ const groups = computed<{ title: string, rows: ToolRow[] }[]>(() => [
         icon: Replace,
         title: tr('menu_replace_keybox', 'Change Keybox'),
         summary: tr('tools_keybox_desc', 'Choose a Keybox.xml file and install it for Piety Module.'),
+      },
+      {
+        key: 'boot-hash',
+        page: 'boot-hash',
+        glyph: 'tag',
+        icon: null,
+        title: tr('tools_fix_boot_hash', 'Fix Boot Hash'),
+        summary: tr('tools_fix_boot_hash_desc', 'Fix or spoof ro.boot.vbmeta.digest'),
       },
       {
         key: 'rkp',
@@ -247,23 +314,25 @@ const groups = computed<{ title: string, rows: ToolRow[] }[]>(() => [
     title: tr('tools_play_integrity', 'Play Integrity'),
     rows: [
       {
-        key: 'gms',
-        event: 'clearGmsCache',
-        icon: Reset,
-        title: tr('tools_clear_gms_cache', 'Clear GMS cache'),
-        summary: tr('tools_clear_gms_cache_desc', 'Clear Play services and Play Store caches, keep app data, then stop the specified processes.'),
-      },
-      {
         key: 'rom-spoof',
         sheet: 'rom',
         glyph: 'shield',
         icon: null,
-        title: tr('settings_rom_spoof_block', 'Block ROM spoof'),
-        summary: romSpoofBlock.value === null
+        title: tr('tools_rom_tweaks', 'ROM Tweaks'),
+        summary: romSpoofBlock.value === null || cleanBuild.value === null
           ? tr('home_status_loading', 'Checking')
-          : romSpoofBlock.value
-            ? tr('tools_state_on', 'On')
-            : tr('tools_state_off', 'Off'),
+          : [
+              `${tr('settings_rom_spoof_block', 'Block ROM spoof')}: ${onOff(romSpoofBlock.value)}`,
+              `${tr('tools_clean_build', 'Clean Build Type')}: ${onOff(cleanBuild.value)}`,
+            ].join(' · '),
+      },
+      {
+        key: 'gms',
+        event: 'clearGmsCache',
+        glyph: 'broom',
+        icon: null,
+        title: tr('tools_clear_gms_cache', 'Clear GMS cache'),
+        summary: tr('tools_clear_gms_cache_desc', 'Clear Play services and Play Store caches, keep app data, then stop the specified processes.'),
       },
       {
         key: 'pif',
@@ -314,7 +383,8 @@ function rowDisabled(row: ToolRow): boolean {
 }
 
 function onRow(row: ToolRow): void {
-  if (row.sheet) activeSheet.value = row.sheet
+  if (row.page) bootHashOpen.value = true
+  else if (row.sheet) activeSheet.value = row.sheet
   else if (row.event) runTool(row.event)
 }
 
@@ -370,6 +440,7 @@ function onSheetAction(action: ToolAction): void {
                 :stroke-width="2.5"
               />
               <MiuixIcon v-else-if="row.icon" :icon="row.icon" :size="23" />
+              <MaterialIcon v-else-if="row.glyph === 'broom' || row.glyph === 'tag'" :name="row.glyph" />
               <svg v-else-if="row.glyph === 'shield'" width="23" height="23" viewBox="0 0 24 24" fill="none"
                 stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
                 stroke-linejoin="round" aria-hidden="true">
@@ -404,6 +475,13 @@ function onSheetAction(action: ToolAction): void {
             :title="tr('settings_rom_spoof_block', 'Block ROM spoof')"
             :summary="tr('settings_rom_spoof_block_desc', 'Disable PixelProps / pihooks')"
             @update:model-value="setRomSpoofBlock"
+          />
+          <MiuixSwitchPreference
+            :model-value="cleanBuild ?? false"
+            :disabled="cleanBuild === null || cleanBuildBusy"
+            :title="tr('tools_clean_build', 'Clean Build Type')"
+            :summary="tr('tools_clean_build_desc', 'Strip userdebug/eng traces from build.flavor and build.fingerprint')"
+            @update:model-value="setCleanBuild"
           />
         </MiuixCard>
         <MiuixCard v-else class="preference-card" press-feedback="none">
@@ -449,6 +527,10 @@ function onSheetAction(action: ToolAction): void {
         </div>
       </div>
     </MiuixBottomSheet>
+
+    <Teleport to="body">
+      <BootHashPage v-if="bootHashOpen" :cli="cli" @close="bootHashOpen = false" />
+    </Teleport>
   </section>
 </template>
 <style scoped>

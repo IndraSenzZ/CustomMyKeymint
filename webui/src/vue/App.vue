@@ -4,14 +4,11 @@ import {
   MiuixDialog,
   MiuixRadioButtonPreference,
   MiuixSwitchPreference,
-  MiuixIcon,
   MiuixButton,
-  MiuixNavigationBar,
   MiuixProgressIndicator,
   MiuixSnackbarHost,
   showSnackbar,
 } from 'miuix-vue'
-import { All, GridView, Settings, Tune } from 'miuix-vue/icons'
 import { afterPaint, AppList, type AppListSnapshot } from '../app_list/app_list'
 import {
   Cli,
@@ -34,6 +31,7 @@ import SoterIdentityDialog from './SoterIdentityDialog.vue'
 import ApplicationsView from './ApplicationsView.vue'
 import ToolsView, { type ToolEvent } from './ToolsView.vue'
 import FileBrowserSheet from './FileBrowserSheet.vue'
+import PillNavigation from './PillNavigation.vue'
 import './app.scss'
 
 const cli = new Cli()
@@ -101,10 +99,10 @@ const pifDialog = ref<InstanceType<typeof PifFingerprintDialog> | null>(null)
 
 const pageIds = ['home', 'tools', 'apps', 'settings'] as const
 const navItems = computed(() => [
-  { label: i18n.t('nav_home') === 'nav_home' ? 'Home' : i18n.t('nav_home') },
-  { label: i18n.t('nav_tools') === 'nav_tools' ? 'Tools' : i18n.t('nav_tools') },
-  { label: i18n.t('nav_apps') === 'nav_apps' ? 'Apps' : i18n.t('nav_apps') },
-  { label: i18n.t('nav_settings') === 'nav_settings' ? 'Settings' : i18n.t('nav_settings') },
+  { label: i18n.t('nav_home') === 'nav_home' ? 'Home' : i18n.t('nav_home'), icon: 'home' as const },
+  { label: i18n.t('nav_tools') === 'nav_tools' ? 'Tools' : i18n.t('nav_tools'), icon: 'build' as const },
+  { label: i18n.t('nav_apps') === 'nav_apps' ? 'Apps' : i18n.t('nav_apps'), icon: 'tune' as const },
+  { label: i18n.t('nav_settings') === 'nav_settings' ? 'Settings' : i18n.t('nav_settings'), icon: 'settings' as const },
 ])
 
 let unsubscribeAppList: (() => void) | null = null
@@ -113,131 +111,6 @@ let keydownListener: ((event: KeyboardEvent) => void) | null = null
 let pageHistoryActive = false
 const overlayHistory = new Set<string>()
 let targetsRefreshTimer: number | null = null
-let navigationElement: HTMLElement | null = null
-let navigationPointerId: number | null = null
-let navigationPointerStartX = 0
-let navigationPointerStartIndex = 0
-let navigationPointerSlotWidth = 1
-let navigationPointerLeft = 0
-let navigationPointerWidth = 1
-let navigationPointerX = 0
-let navigationFrame: number | null = null
-let navigationWasDragged = false
-let navigationSuppressClick = false
-
-// KernelSU's floating bar keeps its drag/spring interaction independent from
-// the optional liquid-glass surface treatment.  The same gesture therefore
-// remains available when the bar is rendered as a regular floating surface.
-function floatingNavigationEnabled(): boolean {
-  const root = document.documentElement
-  return root.dataset.floatingBottomBar === 'true'
-}
-
-function clampNavigationIndex(index: number): number {
-  return Math.max(0, Math.min(pageIds.length - 1, index))
-}
-
-function onNavigationPointerDown(event: PointerEvent): void {
-  if (!navigationElement || !floatingNavigationEnabled() || !event.isPrimary || event.button !== 0
-      || navigationPointerId !== null) return
-  const bounds = navigationElement.getBoundingClientRect()
-  navigationPointerLeft = bounds.left
-  navigationPointerWidth = Math.max(1, bounds.width)
-  navigationPointerSlotWidth = Math.max(
-    1,
-    (bounds.width - 8) / pageIds.length,
-  )
-  navigationPointerId = event.pointerId
-  navigationPointerStartX = event.clientX
-  navigationPointerX = event.clientX
-  navigationPointerStartIndex = Math.floor(clampNavigationIndex(
-    (event.clientX - navigationPointerLeft - 4) / navigationPointerSlotWidth,
-  ))
-  navigationWasDragged = false
-  navigationElement.classList.add('is-pressing')
-  navigationElement.style.setProperty('--omk-liquid-nav-index', String(navigationPointerStartIndex))
-  navigationElement.style.setProperty('--omk-liquid-nav-scale', '1.392857')
-  navigationElement.style.setProperty('--omk-liquid-nav-panel-offset', '0px')
-  navigationElement.style.setProperty(
-    '--omk-liquid-nav-highlight-x',
-    `${event.clientX - bounds.left}px`,
-  )
-  try { navigationElement.setPointerCapture(event.pointerId) } catch { /* WebView may reject capture. */ }
-  event.preventDefault()
-}
-
-function onNavigationPointerMove(event: PointerEvent): void {
-  if (!navigationElement || navigationPointerId !== event.pointerId) return
-  navigationPointerX = event.clientX
-  if (Math.abs(event.clientX - navigationPointerStartX) > 1) {
-    navigationWasDragged = true
-  }
-  // A gesture only paints once per display frame. Use the geometry captured
-  // before pressing, not a layout read after moving the floating surface.
-  if (navigationFrame === null) navigationFrame = window.requestAnimationFrame(paintNavigationDrag)
-  event.preventDefault()
-}
-
-function paintNavigationDrag(): void {
-  navigationFrame = null
-  if (!navigationElement || navigationPointerId === null) return
-  if (navigationWasDragged) navigationElement.classList.add('is-dragging')
-  const position = navigationPointerStartIndex
-    + (navigationPointerX - navigationPointerStartX) / navigationPointerSlotWidth
-  navigationElement.style.setProperty('--omk-liquid-nav-index', String(clampNavigationIndex(position)))
-  const distance = navigationPointerX - navigationPointerStartX
-  const fraction = Math.min(1, Math.abs(distance) / navigationPointerWidth)
-  const rubberBand = Math.sign(distance) * 4 * (1 - (1 - fraction) ** 2)
-  navigationElement.style.setProperty('--omk-liquid-nav-panel-offset', `${rubberBand}px`)
-  navigationElement.style.setProperty(
-    '--omk-liquid-nav-highlight-x',
-    `${navigationPointerX - navigationPointerLeft}px`,
-  )
-}
-
-function onNavigationPointerUp(event: PointerEvent): void {
-  if (!navigationElement || navigationPointerId !== event.pointerId) return
-  if (navigationFrame !== null) window.cancelAnimationFrame(navigationFrame)
-  navigationFrame = null
-  const target = navigationWasDragged
-    ? Math.round(clampNavigationIndex(navigationPointerStartIndex
-      + (event.clientX - navigationPointerStartX) / navigationPointerSlotWidth))
-    : navigationPointerStartIndex
-  navigationSuppressClick = navigationWasDragged
-  navigationPointerId = null
-  navigationWasDragged = false
-  navigationElement.classList.remove('is-pressing', 'is-dragging')
-  navigationElement.style.setProperty('--omk-liquid-nav-scale', '1')
-  navigationElement.style.setProperty('--omk-liquid-nav-panel-offset', '0px')
-  navigationElement.style.setProperty('--omk-liquid-nav-highlight-x', '50%')
-  navigationElement.style.setProperty('--omk-liquid-nav-index', String(target))
-  try { navigationElement.releasePointerCapture(event.pointerId) } catch { /* Already released. */ }
-  if (target !== pageIndex.value) setPage(target)
-  window.setTimeout(() => { navigationSuppressClick = false }, 120)
-  event.preventDefault()
-}
-
-function onNavigationClickCapture(event: Event): void {
-  if (!navigationSuppressClick) return
-  navigationSuppressClick = false
-  event.preventDefault()
-  event.stopImmediatePropagation()
-}
-
-function onNavigationPointerCancel(event: PointerEvent): void {
-  if (!navigationElement || navigationPointerId !== event.pointerId) return
-  if (navigationFrame !== null) window.cancelAnimationFrame(navigationFrame)
-  navigationFrame = null
-  navigationPointerId = null
-  navigationWasDragged = false
-  navigationSuppressClick = false
-  navigationElement.classList.remove('is-pressing', 'is-dragging')
-  navigationElement.style.setProperty('--omk-liquid-nav-scale', '1')
-  navigationElement.style.setProperty('--omk-liquid-nav-panel-offset', '0px')
-  navigationElement.style.setProperty('--omk-liquid-nav-highlight-x', '50%')
-  navigationElement.style.setProperty('--omk-liquid-nav-index', String(pageIndex.value))
-}
-
 function notify(message: string, error = false): void {
   void showSnackbar({ message, duration: error ? 6000 : 'long', withDismissAction: true })
 }
@@ -776,14 +649,6 @@ onMounted(async () => {
   window.visualViewport?.addEventListener('resize', updateKeyboardInset)
   window.visualViewport?.addEventListener('scroll', updateKeyboardInset)
   updateTitleCollapse()
-  navigationElement = document.querySelector<HTMLElement>('.main-navigation')
-  navigationElement?.style.setProperty('--omk-liquid-nav-index', String(pageIndex.value))
-  navigationElement?.style.setProperty('--omk-liquid-nav-scale', '1')
-  navigationElement?.addEventListener('pointerdown', onNavigationPointerDown)
-  navigationElement?.addEventListener('pointermove', onNavigationPointerMove)
-  navigationElement?.addEventListener('pointerup', onNavigationPointerUp)
-  navigationElement?.addEventListener('pointercancel', onNavigationPointerCancel)
-  navigationElement?.addEventListener('click', onNavigationClickCapture, true)
   keydownListener = event => {
     if (event.key === 'Escape') {
       event.preventDefault()
@@ -812,8 +677,6 @@ onBeforeUnmount(() => {
   window.visualViewport?.removeEventListener('resize', updateKeyboardInset)
   window.visualViewport?.removeEventListener('scroll', updateKeyboardInset)
   if (titleCollapseFrame !== 0) cancelAnimationFrame(titleCollapseFrame)
-  if (navigationFrame !== null) window.cancelAnimationFrame(navigationFrame)
-  navigationFrame = null
   if (targetsRefreshTimer !== null) {
     window.clearTimeout(targetsRefreshTimer)
     targetsRefreshTimer = null
@@ -821,12 +684,6 @@ onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', refreshTargetsWhenForegrounded)
   window.removeEventListener('focus', refreshTargetsWhenForegrounded)
   if (keydownListener !== null) window.removeEventListener('keydown', keydownListener)
-  navigationElement?.removeEventListener('pointerdown', onNavigationPointerDown)
-  navigationElement?.removeEventListener('pointermove', onNavigationPointerMove)
-  navigationElement?.removeEventListener('pointerup', onNavigationPointerUp)
-  navigationElement?.removeEventListener('pointercancel', onNavigationPointerCancel)
-  navigationElement?.removeEventListener('click', onNavigationClickCapture, true)
-  navigationElement = null
   unsubscribeAppList?.()
   unsubscribeFileSelector?.()
   history.destroy()
@@ -860,9 +717,6 @@ watch(pageIndex, (index, previousIndex) => {
   })
   if (index === 2 && appList.getEntries().length === 0) {
     window.setTimeout(() => { if (pageIndex.value === 2) void reloadApps() }, 180)
-  }
-  if (navigationPointerId === null) {
-    navigationElement?.style.setProperty('--omk-liquid-nav-index', String(index))
   }
 })
 
@@ -1033,17 +887,7 @@ watch(rkpRemoveConfirmOpen, open => {
         class="navigation-dock"
         :style="keyboardInset > 0 ? { transform: `translateY(${keyboardInset}px)` } : undefined"
       >
-        <MiuixNavigationBar
-          :model-value="pageIndex"
-          :items="navItems"
-          :data-active-index="pageIndex"
-          class="main-navigation"
-          @update:model-value="setPage"
-        >
-          <template #icon="{ index }">
-            <MiuixIcon :icon="index === 0 ? All : index === 1 ? Tune : index === 2 ? GridView : Settings" :size="24" />
-          </template>
-        </MiuixNavigationBar>
+        <PillNavigation :model-value="pageIndex" :items="navItems" @update:model-value="setPage" />
       </div>
     </Teleport>
 

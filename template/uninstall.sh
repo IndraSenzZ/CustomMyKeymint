@@ -9,6 +9,11 @@ if [ -f "${0%/*}/rom_spoof_block.sh" ]; then
   sh "${0%/*}/rom_spoof_block.sh" restore >/dev/null 2>&1 || true
 fi
 
+# Put the previous vb_hash back (matters on Magisk, where OMK's data directory is kept).
+if [ -f "${0%/*}/boot_hash.sh" ]; then
+  sh "${0%/*}/boot_hash.sh" restore >/dev/null 2>&1 || true
+fi
+
 case "${KSU:-}" in
   true|1) ;;
   *) exit 0 ;;

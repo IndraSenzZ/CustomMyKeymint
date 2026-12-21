@@ -539,6 +539,13 @@ function parseSupportedAbi(output: string): SupportedAbi | null {
   return null
 }
 
+export interface BootHashState {
+  enabled: boolean
+  custom: string
+  active: string
+  cached: string
+}
+
 export class Cli {
   async getSoterLocal(): Promise<SoterIdentityState> {
     const { keymint } = await this.#getHelperPaths()
@@ -954,6 +961,57 @@ export class Cli {
     if (result.errno !== 0 || result.stdout.trim() !== 'ok') {
       throw new Error(`Unable to save the ROM spoof setting: ${result.stderr.trim() || 'unexpected result'}`)
     }
+  }
+
+  /** Runs one of the module's own shell scripts and returns its trimmed stdout. */
+  async #moduleScript(name: string, args: string[]): Promise<string> {
+    const command = ['/system/bin/sh', shellQuote(`/data/adb/modules/oh_my_keymint/${name}`), ...args.map(shellQuote)]
+    const result = await exec(command.join(' '))
+    if (result.errno !== 0) {
+      throw new Error(result.stderr.trim() || `${name} exited with code ${result.errno}`)
+    }
+    return result.stdout.trim()
+  }
+
+  /** "Clean Build Type": strip userdebug/eng traces from the build properties. */
+  async getCleanBuild(): Promise<boolean> {
+    const value = await this.#moduleScript('clean_build.sh', ['get'])
+    if (value !== '0' && value !== '1') throw new Error('Unable to read the Clean Build Type setting')
+    return value === '1'
+  }
+
+  async setCleanBuild(enabled: boolean): Promise<void> {
+    await this.#moduleScript('clean_build.sh', ['set', enabled ? '1' : '0'])
+  }
+
+  async getBootHash(): Promise<BootHashState> {
+    const fields = new Map(
+      (await this.#moduleScript('boot_hash.sh', ['status']))
+        .split('\n')
+        .map(line => {
+          const at = line.indexOf('=')
+          return [line.slice(0, at), line.slice(at + 1)] as const
+        }),
+    )
+    return {
+      enabled: fields.get('enabled') === '1',
+      custom: fields.get('custom') ?? '',
+      active: fields.get('active') ?? '',
+      cached: fields.get('cached') ?? '',
+    }
+  }
+
+  /** Saves the switch and the custom hash (empty means automatic) and applies them. */
+  async saveBootHash(enabled: boolean, custom: string): Promise<void> {
+    await this.#moduleScript('boot_hash.sh', ['set', enabled ? '1' : '0', custom])
+  }
+
+  async refreshBootHash(): Promise<void> {
+    await this.#moduleScript('boot_hash.sh', ['refresh'])
+  }
+
+  async clearBootHashCache(): Promise<void> {
+    await this.#moduleScript('boot_hash.sh', ['clear-cache'])
   }
 
   async getSystemSecurityPatch(): Promise<string> {
