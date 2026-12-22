@@ -199,4 +199,5 @@
     <string name="boot_hash_paste">Tempel</string>
     <string name="boot_hash_paste_failed">Clipboard tidak bisa dibaca</string>
     <string name="boot_hash_zero">Setel ke nol</string>
+    <string name="tools_rom_tweaks_desc">Danger Zone, Be Careful</string>
 </resources>
