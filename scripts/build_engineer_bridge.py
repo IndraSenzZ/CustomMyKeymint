@@ -3,12 +3,14 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import http.client
 import io
 import os
 from pathlib import Path, PurePosixPath
 import shutil
 import subprocess
 import tarfile
+import time
 import urllib.request
 import zipfile
 
@@ -27,10 +29,30 @@ DOBBY_URL = "https://repo.maven.apache.org/maven2/io/github/vvb2060/ndk/dobby/1.
 DOBBY_HASH = "251f48ae21686d7f69276c50644ca345f450e45110057437f7d76bb14cddf3a1"
 
 
+def fetch(url: str) -> bytes:
+    """Download with retries. Maven Central rate-limits shared CI runners (HTTP 429), so its
+    Google-hosted mirror is tried as well; every caller still checks the SHA-256."""
+    central = "https://repo.maven.apache.org/maven2/"
+    urls = [url]
+    if url.startswith(central):
+        urls.append("https://maven-central.storage-download.googleapis.com/maven2/" + url[len(central):])
+    error: Exception | None = None
+    for attempt in range(5):
+        for candidate in urls:
+            try:
+                return urllib.request.urlopen(candidate, timeout=60).read()
+            except (OSError, http.client.HTTPException) as failure:
+                error = failure
+                print(f"Download failed: {candidate}: {failure}", flush=True)
+        if attempt < 4:
+            time.sleep(10 * 2 ** attempt)
+    raise RuntimeError(f"Unable to download {url}") from error
+
+
 def download(name: str, url: str, digest: str) -> bytes:
     CACHE.mkdir(parents=True, exist_ok=True)
     path = CACHE / name
-    raw = path.read_bytes() if path.is_file() else urllib.request.urlopen(url, timeout=60).read()
+    raw = path.read_bytes() if path.is_file() else fetch(url)
     if hashlib.sha256(raw).hexdigest() != digest:
         raise ValueError(f"Dependency digest mismatch: {name}")
     if not path.exists():

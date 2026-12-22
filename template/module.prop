@@ -1,6 +1,6 @@
 id=oh_my_keymint
 name=Piety Module
-version=v1
+version=v2
 versionCode=328
-author=Shirakumo, ITxiao6666, James Clef
+author=Shirakumo, ITxiao6666, James Clef, najip, evokerr, dpejoh
 description=Custom keystore implementation for Android Keystore Spoofer

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch, nextTick } from 'vue'
 import {
   MiuixArrowPreference,
   MiuixButton,
@@ -50,7 +50,6 @@ interface ToolRow {
   summary: string
   event?: ToolEvent
   sheet?: SheetId
-  page?: 'boot-hash'
   glyph?: 'shield' | 'broom' | 'tag'
 }
 
@@ -143,11 +142,8 @@ async function setCleanBuild(enabled: boolean): Promise<void> {
   }
 }
 
+// "Fix Boot Hash" is a full page opened from the ROM Tweaks sheet.
 const bootHashOpen = ref(false)
-watch(bootHashOpen, open => {
-  if (open) emit('overlay-open')
-  else emit('overlay-close')
-})
 
 async function loadRomSpoofBlock(): Promise<void> {
   try {
@@ -205,16 +201,36 @@ const sheetOpen = computed({
 // Keep the last sheet's content while the close animation plays.
 const shownSheet = ref<SheetId>('rkp')
 
-watch(activeSheet, (sheet, previous) => {
+watch(activeSheet, sheet => {
   if (sheet !== null) shownSheet.value = sheet
-  if (sheet !== null && previous === null) emit('overlay-open')
-  else if (sheet === null && previous !== null) emit('overlay-close')
 })
+
+// The sheet and the Boot Hash page share one history entry, so switching between them
+// must not close and reopen it.
+watch(() => activeSheet.value !== null || bootHashOpen.value, open => {
+  if (open) emit('overlay-open')
+  else emit('overlay-close')
+})
+
+function openBootHash(): void {
+  bootHashOpen.value = true
+  activeSheet.value = null
+}
+
+function closeBootHash(): void {
+  bootHashOpen.value = false
+  activeSheet.value = 'rom'
+}
 
 defineExpose({
   dismissOverlay: () => {
-    activeSheet.value = null
-    bootHashOpen.value = false
+    if (!bootHashOpen.value) {
+      activeSheet.value = null
+      return
+    }
+    // System back from the page returns to the sheet, which needs a history entry again.
+    closeBootHash()
+    void nextTick(() => emit('overlay-open'))
   },
 })
 
@@ -271,10 +287,6 @@ const sheets: Record<SheetId, { title: string, actions: ToolAction[] }> = {
   },
 }
 
-function onOff(enabled: boolean): string {
-  return enabled ? tr('tools_state_on', 'On') : tr('tools_state_off', 'Off')
-}
-
 const groups = computed<{ title: string, rows: ToolRow[] }[]>(() => [
   {
     title: tr('tools_keybox_attestation', 'Keybox & attestation'),
@@ -285,14 +297,6 @@ const groups = computed<{ title: string, rows: ToolRow[] }[]>(() => [
         icon: Replace,
         title: tr('menu_replace_keybox', 'Change Keybox'),
         summary: tr('tools_keybox_desc', 'Choose a Keybox.xml file and install it for Piety Module.'),
-      },
-      {
-        key: 'boot-hash',
-        page: 'boot-hash',
-        glyph: 'tag',
-        icon: null,
-        title: tr('tools_fix_boot_hash', 'Fix Boot Hash'),
-        summary: tr('tools_fix_boot_hash_desc', 'Fix or spoof ro.boot.vbmeta.digest'),
       },
       {
         key: 'rkp',
@@ -319,12 +323,7 @@ const groups = computed<{ title: string, rows: ToolRow[] }[]>(() => [
         glyph: 'shield',
         icon: null,
         title: tr('tools_rom_tweaks', 'ROM Tweaks'),
-        summary: romSpoofBlock.value === null || cleanBuild.value === null
-          ? tr('home_status_loading', 'Checking')
-          : [
-              `${tr('settings_rom_spoof_block', 'Block ROM spoof')}: ${onOff(romSpoofBlock.value)}`,
-              `${tr('tools_clean_build', 'Clean Build Type')}: ${onOff(cleanBuild.value)}`,
-            ].join(' · '),
+        summary: tr('tools_rom_tweaks_desc', 'Danger Zone, Be Careful'),
       },
       {
         key: 'gms',
@@ -383,8 +382,7 @@ function rowDisabled(row: ToolRow): boolean {
 }
 
 function onRow(row: ToolRow): void {
-  if (row.page) bootHashOpen.value = true
-  else if (row.sheet) activeSheet.value = row.sheet
+  if (row.sheet) activeSheet.value = row.sheet
   else if (row.event) runTool(row.event)
 }
 
@@ -469,6 +467,15 @@ function onSheetAction(action: ToolAction): void {
       </template>
       <div class="tool-sheet">
         <MiuixCard v-if="shownSheet === 'rom'" class="preference-card" press-feedback="none">
+          <MiuixArrowPreference
+            :title="tr('tools_fix_boot_hash', 'Fix Boot Hash')"
+            :summary="tr('tools_fix_boot_hash_desc', 'Fix or spoof ro.boot.vbmeta.digest')"
+            @click="openBootHash"
+          >
+            <template #start>
+              <span class="preference-icon"><MaterialIcon name="tag" /></span>
+            </template>
+          </MiuixArrowPreference>
           <MiuixSwitchPreference
             :model-value="romSpoofBlock ?? false"
             :disabled="romSpoofBlock === null || romSpoofBlockBusy"
@@ -529,7 +536,7 @@ function onSheetAction(action: ToolAction): void {
     </MiuixBottomSheet>
 
     <Teleport to="body">
-      <BootHashPage v-if="bootHashOpen" :cli="cli" @close="bootHashOpen = false" />
+      <BootHashPage v-if="bootHashOpen" :cli="cli" @close="closeBootHash" />
     </Teleport>
   </section>
 </template>
