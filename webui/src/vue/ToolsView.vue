@@ -318,12 +318,11 @@ const groups = computed<{ title: string, rows: ToolRow[] }[]>(() => [
     title: tr('tools_play_integrity', 'Play Integrity'),
     rows: [
       {
-        key: 'rom-spoof',
-        sheet: 'rom',
-        glyph: 'shield',
+        key: 'pif',
+        event: 'spoofPif',
         icon: null,
-        title: tr('tools_rom_tweaks', 'ROM Tweaks'),
-        summary: tr('tools_rom_tweaks_desc', 'Danger Zone, Be Careful'),
+        title: tr('menu_spoof_pif_fingerprint', 'Spoof PIF fingerprint'),
+        summary: tr('tools_pif_desc', 'Fetch and apply a Pixel fingerprint for Play Integrity.'),
       },
       {
         key: 'gms',
@@ -334,11 +333,12 @@ const groups = computed<{ title: string, rows: ToolRow[] }[]>(() => [
         summary: tr('tools_clear_gms_cache_desc', 'Clear Play services and Play Store caches, keep app data, then stop the specified processes.'),
       },
       {
-        key: 'pif',
-        event: 'spoofPif',
+        key: 'rom-spoof',
+        sheet: 'rom',
+        glyph: 'shield',
         icon: null,
-        title: tr('menu_spoof_pif_fingerprint', 'Spoof PIF fingerprint'),
-        summary: tr('tools_pif_desc', 'Fetch and apply a Pixel fingerprint for Play Integrity.'),
+        title: tr('tools_rom_tweaks', 'ROM Tweaks'),
+        summary: tr('tools_rom_tweaks_desc', 'Danger Zone, Be Careful'),
       },
       {
         key: 'patch',
@@ -467,12 +467,6 @@ function onSheetAction(action: ToolAction): void {
       </template>
       <div class="tool-sheet">
         <MiuixCard v-if="shownSheet === 'rom'" class="preference-card" press-feedback="none">
-          <MiuixArrowPreference
-            :title="tr('tools_fix_boot_hash', 'Fix Boot Hash')"
-            :summary="tr('tools_fix_boot_hash_desc', 'Fix or spoof ro.boot.vbmeta.digest')"
-            @click="openBootHash"
-          >
-          </MiuixArrowPreference>
           <MiuixSwitchPreference
             :model-value="romSpoofBlock ?? false"
             :disabled="romSpoofBlock === null || romSpoofBlockBusy"
@@ -486,6 +480,11 @@ function onSheetAction(action: ToolAction): void {
             :title="tr('tools_clean_build', 'Clean Build Type')"
             :summary="tr('tools_clean_build_desc', 'Strip userdebug/eng traces from build.flavor and build.fingerprint')"
             @update:model-value="setCleanBuild"
+          />
+          <MiuixArrowPreference
+            :title="tr('tools_fix_boot_hash', 'Fix Boot Hash')"
+            :summary="tr('tools_fix_boot_hash_desc', 'Fix or spoof ro.boot.vbmeta.digest')"
+            @click="openBootHash"
           />
         </MiuixCard>
         <MiuixCard v-else class="preference-card" press-feedback="none">
