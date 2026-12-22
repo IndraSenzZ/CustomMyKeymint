@@ -74,6 +74,8 @@ extract "$ZIPFILE" 'daemon'          "$MODPATH"
 extract "$ZIPFILE" 'daemon-injector' "$MODPATH"
 extract "$ZIPFILE" 'injector.toml'   "$MODPATH"
 extract "$ZIPFILE" 'keybox.xml'      "$MODPATH"
+extract "$ZIPFILE" 'default_keybox.xml' "$MODPATH"
+extract "$ZIPFILE" 'default_pif.json' "$MODPATH"
 extract "$ZIPFILE" 'webroot.manifest' "$MODPATH"
 
 while IFS= read -r asset || [ -n "$asset" ]; do

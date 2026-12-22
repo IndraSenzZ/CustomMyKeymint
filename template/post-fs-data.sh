@@ -36,8 +36,44 @@ fi
 rm -f "$TARGET_DIR/data/soter_beta.conf"
 rm -rf "$TARGET_DIR/data/soterta"
 
+# Bundled defaults (default_keybox.xml, default_pif.json). A copy of what was last
+# applied is kept in STATE_DIR, so an update can replace an untouched default
+# without ever overwriting the user's own keybox or PIF profile.
+APPLIED_KEYBOX=$STATE_DIR/default_keybox.applied
+if [ -f "$MODDIR/default_keybox.xml" ] \
+  && ! cmp -s "$MODDIR/default_keybox.xml" "$APPLIED_KEYBOX" 2>/dev/null; then
+  # First run of this default: take over a missing or placeholder keybox.
+  # Later: only a keybox that is still the previous default.
+  if [ ! -f "$TARGET_KEYBOX" ] \
+    || cmp -s "$TARGET_KEYBOX" "$MODDIR/keybox.xml" 2>/dev/null \
+    || cmp -s "$TARGET_KEYBOX" "$APPLIED_KEYBOX" 2>/dev/null; then
+    cp "$MODDIR/default_keybox.xml" "$TARGET_KEYBOX"
+  fi
+  cp "$MODDIR/default_keybox.xml" "$APPLIED_KEYBOX" && chmod 0600 "$APPLIED_KEYBOX"
+fi
 if [ ! -f "$TARGET_KEYBOX" ] && [ -f "$MODDIR/keybox.xml" ]; then
   cp "$MODDIR/keybox.xml" "$TARGET_KEYBOX"
+fi
+
+PIF_DIR=$TARGET_DIR/data
+TARGET_PIF=$PIF_DIR/pif_fingerprint.json
+APPLIED_PIF=$STATE_DIR/default_pif.applied
+if [ -f "$MODDIR/default_pif.json" ] \
+  && ! cmp -s "$MODDIR/default_pif.json" "$APPLIED_PIF" 2>/dev/null; then
+  # A PIF profile the user turned off stays off: once a default has been applied,
+  # only a profile that is still identical to it gets replaced.
+  if { [ ! -f "$APPLIED_PIF" ] && [ ! -e "$TARGET_PIF" ]; } \
+    || cmp -s "$TARGET_PIF" "$APPLIED_PIF" 2>/dev/null; then
+    if [ ! -d "$PIF_DIR" ]; then
+      mkdir -p "$PIF_DIR"
+      chmod 0770 "$PIF_DIR"
+      chown 1017:1017 "$PIF_DIR"
+    fi
+    cp "$MODDIR/default_pif.json" "$TARGET_PIF"
+    chmod 0600 "$TARGET_PIF"
+    chown 1017:1017 "$TARGET_PIF"
+  fi
+  cp "$MODDIR/default_pif.json" "$APPLIED_PIF"
 fi
 
 if [ ! -f "$TARGET_INJECTOR_CONFIG" ] && [ -f "$MODDIR/injector.toml" ]; then

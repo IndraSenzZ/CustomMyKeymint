@@ -835,7 +835,7 @@ ks_display_name() {
     al=$(printf '%s' "$last_au" | tr 'A-Z' 'a-z')
     is_up=0
     case "$fam:$al" in
-      OhMyKeymint:"james clef"|OhMyKeymint:jamesclef|OhMyKeymint:clef-j|OhMyKeymint:qwq233) is_up=1 ;;
+      OhMyKeymint:"james clef"|OhMyKeymint:jamesclef|OhMyKeymint:clef-j|OhMyKeymint:qwq233|OhMyKeymint:dpejoh) is_up=1 ;;
       TrickyStore:5ec1cff|TrickyStore:avmm) is_up=1 ;;
       TrickyStoreOSS:beakthoven|TrickyStoreOSS:5ec1cff|TrickyStoreOSS:"beakthoven & 5ec1cff") is_up=1 ;;
       TEESimulator:jingmatrix) is_up=1 ;;

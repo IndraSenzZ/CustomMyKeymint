@@ -57,6 +57,12 @@ const DEFAULT_OPTIONS: Readonly<Record<AppearanceOption, boolean>> = {
 const THEME_QUERY = 'theme'
 const ACCENT_QUERY = 'accent'
 const APPEARANCE_STORAGE_KEY = 'omk-appearance'
+// Gap between the floating navigation bar and the bottom safe area, in px.
+export const NAV_OFFSET = { min: 0, max: 64, step: 4, default: 16 } as const
+
+function normalizeNavOffset(value: number): number {
+  return Math.max(NAV_OFFSET.min, Math.min(NAV_OFFSET.max, Math.round(value)))
+}
 // The same seed colors exposed by KernelSU's accent picker.
 export const ACCENT_SEEDS: Readonly<Record<ManualAccent, string>> = {
   red: '#f44336', pink: '#e91e63', purple: '#9c27b0', deepPurple: '#673ab7',
@@ -188,6 +194,7 @@ export class AppearanceController {
   #paletteStyle: PaletteStyle
   #colorSpec: ColorSpec
   #interfaceScale = 100
+  #navOffset: number = NAV_OFFSET.default
   #systemTheme = window.matchMedia('(prefers-color-scheme: dark)')
   #listeners: AppearanceListener[] = []
   #systemColors: Partial<Record<ResolvedMode, string>> = {}
@@ -212,6 +219,8 @@ export class AppearanceController {
       ? stored.colorSpec as ColorSpec : DEFAULT_COLOR_SPEC
     this.#interfaceScale = typeof stored.interfaceScale === 'number'
       ? Math.max(80, Math.min(110, Math.round(stored.interfaceScale))) : 100
+    this.#navOffset = typeof stored.navOffset === 'number'
+      ? normalizeNavOffset(stored.navOffset) : NAV_OFFSET.default
     if (stored.options.monet === undefined && normalizeAccent(stored.accent) !== null) {
       this.#options.monet = stored.accent === DEFAULT_ACCENT || stored.accent === 'system'
     }
@@ -318,6 +327,17 @@ export class AppearanceController {
     this.#emit()
   }
 
+  get navOffset(): number { return this.#navOffset }
+
+  setNavOffset(offset: number): void {
+    const normalized = normalizeNavOffset(offset)
+    if (normalized === this.#navOffset) return
+    this.#navOffset = normalized
+    this.#storeAppearance()
+    this.#apply()
+    this.#emit()
+  }
+
   setMode(mode: AppearanceMode): void {
     if (mode === this.#mode) return
     this.#mode = mode
@@ -379,14 +399,15 @@ export class AppearanceController {
     paletteStyle: string | null
     colorSpec: string | null
     interfaceScale: number | null
+    navOffset: number | null
     options: Partial<Record<AppearanceOption, boolean>>
   } {
     try {
       const value = window.localStorage.getItem(APPEARANCE_STORAGE_KEY)
-      if (value === null) return { mode: null, accent: null, paletteStyle: null, colorSpec: null, interfaceScale: null, options: {} }
+      if (value === null) return { mode: null, accent: null, paletteStyle: null, colorSpec: null, interfaceScale: null, navOffset: null, options: {} }
       const parsed: unknown = JSON.parse(value)
       if (typeof parsed !== 'object' || parsed === null) {
-        return { mode: null, accent: null, paletteStyle: null, colorSpec: null, interfaceScale: null, options: {} }
+        return { mode: null, accent: null, paletteStyle: null, colorSpec: null, interfaceScale: null, navOffset: null, options: {} }
       }
       const record = parsed as Record<string, unknown>
       const options: Partial<Record<AppearanceOption, boolean>> = {}
@@ -399,10 +420,11 @@ export class AppearanceController {
         paletteStyle: typeof record.paletteStyle === 'string' ? record.paletteStyle : null,
         colorSpec: typeof record.colorSpec === 'string' ? record.colorSpec : null,
         interfaceScale: typeof record.interfaceScale === 'number' ? record.interfaceScale : null,
+        navOffset: typeof record.navOffset === 'number' ? record.navOffset : null,
         options,
       }
     } catch {
-      return { mode: null, accent: null, paletteStyle: null, colorSpec: null, interfaceScale: null, options: {} }
+      return { mode: null, accent: null, paletteStyle: null, colorSpec: null, interfaceScale: null, navOffset: null, options: {} }
     }
   }
 
@@ -414,6 +436,7 @@ export class AppearanceController {
         paletteStyle: this.#paletteStyle,
         colorSpec: this.#colorSpec,
         interfaceScale: this.#interfaceScale,
+        navOffset: this.#navOffset,
         ...this.#options,
       }))
     } catch {
@@ -459,6 +482,7 @@ export class AppearanceController {
     root.dataset.paletteStyle = this.#paletteStyle
     root.dataset.colorSpec = this.#colorSpec
     root.style.setProperty('--omk-ui-scale', String(this.#interfaceScale / 100))
+    root.style.setProperty('--omk-nav-offset', `${this.#navOffset}px`)
     root.style.colorScheme = resolved
 
     const seed = this.#accent === DEFAULT_ACCENT

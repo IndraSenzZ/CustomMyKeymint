@@ -50,7 +50,7 @@ interface ToolRow {
   summary: string
   event?: ToolEvent
   sheet?: SheetId
-  glyph?: 'shield' | 'broom' | 'tag'
+  glyph?: 'shield' | 'broom'
 }
 
 const props = defineProps<{
@@ -438,7 +438,7 @@ function onSheetAction(action: ToolAction): void {
                 :stroke-width="2.5"
               />
               <MiuixIcon v-else-if="row.icon" :icon="row.icon" :size="23" />
-              <MaterialIcon v-else-if="row.glyph === 'broom' || row.glyph === 'tag'" :name="row.glyph" />
+              <MaterialIcon v-else-if="row.glyph === 'broom'" name="broom" />
               <svg v-else-if="row.glyph === 'shield'" width="23" height="23" viewBox="0 0 24 24" fill="none"
                 stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
                 stroke-linejoin="round" aria-hidden="true">
@@ -472,9 +472,6 @@ function onSheetAction(action: ToolAction): void {
             :summary="tr('tools_fix_boot_hash_desc', 'Fix or spoof ro.boot.vbmeta.digest')"
             @click="openBootHash"
           >
-            <template #start>
-              <span class="preference-icon"><MaterialIcon name="tag" /></span>
-            </template>
           </MiuixArrowPreference>
           <MiuixSwitchPreference
             :model-value="romSpoofBlock ?? false"

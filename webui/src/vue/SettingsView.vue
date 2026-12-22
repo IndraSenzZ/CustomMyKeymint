@@ -31,6 +31,7 @@ import {
   type AppearanceOption,
   type ColorSpec,
   type PaletteStyle,
+  NAV_OFFSET,
 } from '../appearance'
 import { i18n } from '../i18n'
 import type { Cli } from '../cli'
@@ -102,6 +103,8 @@ const colorSpecIndex = ref(Math.max(0, COLOR_SPECS.indexOf(appearance.colorSpec)
 const options = ref<Record<AppearanceOption, boolean>>(readOptions())
 const interfaceScale = ref(appearance.interfaceScale)
 const showScaleSlider = ref(false)
+const navOffset = ref(appearance.navOffset)
+const showNavSlider = ref(false)
 let appliedScale = appearance.interfaceScale
 let scaleEditing = false
 let scalePointerCancelled = false
@@ -220,6 +223,7 @@ function syncAppearanceState(): void {
   if (Object.keys(nextOptions).some(key => (
     nextOptions[key as AppearanceOption] !== options.value[key as AppearanceOption]
   ))) options.value = nextOptions
+  navOffset.value = appearance.navOffset
   const nextScale = appearance.interfaceScale
   // Theme/color refreshes must not replace an in-progress slider draft.
   if (!scaleEditing || nextScale !== appliedScale) {
@@ -305,6 +309,26 @@ function onScaleKeydown(event: KeyboardEvent): void {
   setInterfaceScale(value)
 }
 
+function setNavOffset(value: number): void {
+  // Moving the dock does not change the slider's geometry, so apply it live.
+  appearance.setNavOffset(value)
+  navOffset.value = appearance.navOffset
+}
+
+function onNavOffsetKeydown(event: KeyboardEvent): void {
+  if (event.altKey || event.ctrlKey || event.metaKey) return
+  let value = navOffset.value
+  switch (event.key) {
+    case 'ArrowLeft': case 'ArrowDown': value -= NAV_OFFSET.step; break
+    case 'ArrowRight': case 'ArrowUp': value += NAV_OFFSET.step; break
+    case 'Home': value = NAV_OFFSET.min; break
+    case 'End': value = NAV_OFFSET.max; break
+    default: return
+  }
+  event.preventDefault()
+  setNavOffset(value)
+}
+
 watch(showScaleSlider, open => { if (!open) cancelInterfaceScale() })
 
 const unsubscribeAppearance = appearance.onChange(syncAppearanceState)
@@ -373,6 +397,34 @@ onBeforeUnmount(() => {
                 @keydown="onScaleKeydown"
                 @keyup="commitInterfaceScale"
                 @blur="commitInterfaceScale"
+              />
+            </template>
+          </MiuixArrowPreference>
+
+          <div class="settings-divider"><MiuixDivider /></div>
+
+          <MiuixArrowPreference
+            :title="translate('settings_nav_height', 'Navigation bar height')"
+            :summary="translate('settings_nav_height_desc', 'Raise or lower the bottom navigation bar')"
+            :hold-down="showNavSlider"
+            @click="showNavSlider = !showNavSlider"
+          >
+            <template #start>
+              <span class="settings-preference-icon"><MiuixIcon :icon="Layers" :size="22" /></span>
+            </template>
+            <template #end>
+              <span class="scale-preference__value">{{ navOffset }} px</span>
+            </template>
+            <template #bottom>
+              <MiuixSlider
+                v-if="showNavSlider"
+                :model-value="navOffset"
+                :min="NAV_OFFSET.min"
+                :max="NAV_OFFSET.max"
+                :step="NAV_OFFSET.step"
+                :aria-label="translate('settings_nav_height', 'Navigation bar height')"
+                @update:model-value="setNavOffset"
+                @keydown="onNavOffsetKeydown"
               />
             </template>
           </MiuixArrowPreference>
