@@ -398,4 +398,6 @@
     <string name="boot_hash_paste_failed">Unable to read the clipboard</string>
     <string name="boot_hash_zero">Set to zeros</string>
     <string name="tools_rom_tweaks_desc">Danger Zone, Be Careful</string>
+    <string name="settings_nav_height">Navigation bar height</string>
+    <string name="settings_nav_height_desc">Raise or lower the bottom navigation bar</string>
 </resources>
